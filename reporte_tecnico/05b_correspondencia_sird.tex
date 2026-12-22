@@ -1,0 +1,48 @@
+\subsection{Correspondencia con el ejemplo SIRD de NeuralUQ}
+\label{subsec:sird}
+
+%%% BORRADOR v1 (Claude, 2026-12-18). Valores del SIRD tomados de examples/inverse_sird.py (NeuralUQ).
+
+La implementación parte del ejemplo SIRD de COVID-19 de Zou et al.~\cite[sec.~4.2]{zou2024neuraluq}, cuyo código se distribuye con NeuralUQ (\texttt{examples/inverse\_sird.py}).
+La tabla~\ref{tab:sird} compara ambos problemas.
+
+\begin{table}[htb]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{2.8cm} p{5.6cm} p{6.1cm}}
+\hline
+ & \textbf{SIRD de COVID-19~\cite{zou2024neuraluq}} & \textbf{Dengue, Hermosillo 2010 (este trabajo)} \\
+\hline
+Datos & Italia, diarios; se entrena con los días \numrange{1}{160} y se pronostica hasta el día \num{200} & Casos semanales de FD y FHD; en E5 se entrena hasta la semana $k$ y se pronostica el resto \\
+Modelo & SIRD, \num{4} compartimentos & Vector-huésped de dos cepas con ADE (sección~\ref{sec:modelo}) \\
+Clases por cierre & $S = n - I - R - D$ & $M_S = N_M(t) - M_1 - M_2$ y $R$ por conservación \\
+Salidas de la red & $(I, R, D) \in \mathbb{R}^3$ & $\mathbf{u} \in \mathbb{R}^{10}$, ecuación~\eqref{eq:estados} \\
+Observados & Las \num{3} salidas ($I$ es prevalencia; $R$ y $D$, acumulados) & \num{2} de \num{10}: $Z^{[c]}$ y $CI^{[h]}$, ambos acumulados; \num{8} estados latentes \\
+Desconocidos & Funciones $\beta(t)$, $\gamma(t)$, $\nu(t)$, cada una con una red bayesiana $[1, 20, 1]$ y softplus & Funciones $\beta_H(t)$, $\beta_M(t)$, cada una con una red bayesiana $[1, 20, 1]$ y softplus reescalada~\eqref{eq:beta-t}; constantes $\theta$, $p$ con sigmoide \\
+Salidas derivadas & --- & $\mathcal{R}_0(t)$ y $\mathcal{R}_e(t)$, ecuación~\eqref{eq:R0t} \\
+Escalamiento & Entrada $\num{0.01}\,t$; poblaciones entre $\num{e5}$ & Entrada $a\,t$; poblaciones entre $N_H$ \\
+Red de estados & $[1, 100, 100, 3]$, salida softplus, priori $\mathcal{N}(0, \num{0.5}^2)$ & Arquitectura por definir; salida softplus \\
+Verosimilitudes & Gaussianas, $\sigma_u = \num{0.1}$, $\sigma_f = \num{0.02}$; colocación en los días de entrenamiento & Gaussianas, $\sigma_u$ y $\sigma_f$ fijas; colocación que puede rebasar los datos \\
+Inferencia & HMC: \num{2000} de \emph{burn-in}, \num{1000} muestras, paso \num{0.01}, \num{50} pasos \emph{leapfrog}, aceptación cercana a \num{0.6} & HMC; valores en la sección~\ref{sec:entrenamiento} \\
+\hline
+\end{tabular}
+\caption{Correspondencia entre el ejemplo SIRD de NeuralUQ y la B-PINN de este trabajo.}
+\label{tab:sird}
+\end{table}
+
+\paragraph{Qué se reutiliza.}
+La estructura del programa (procesos, verosimilitudes, modelo y método de inferencia), la red de estados con salida softplus y escalamiento de la entrada, la representación de las tasas variables con redes bayesianas pequeñas, las verosimilitudes gaussianas de datos y de física, y el muestreador HMC con su criterio de aceptación.
+
+\paragraph{Qué es nuevo.}
+\begin{itemize}
+  \item \textbf{El residuo}: diez ecuaciones acopladas vector-huésped en lugar de tres, con fuerzas de infección cruzadas entre mosquitos y humanos.
+  \item \textbf{La observación parcial}: en el SIRD se observan todas las salidas de la red; aquí solo dos de diez, de modo que los estados de los mosquitos y de los susceptibles se reconstruyen solo a través de la física.
+  Es la razón principal de la validación con datos sintéticos (experimentos E1 y E3).
+  \item \textbf{Las tasas variables}: como en el SIRD, son funciones del tiempo, pero aquí son dos tasas que actúan en pasos distintos del ciclo humano-mosquito, y con datos solo de humanos se identifica bien únicamente su producto.
+  Por eso su priori se centra en valores de referencia, ecuación~\eqref{eq:beta-t}, en lugar de ser genérica.
+  \item \textbf{Las constantes}: $\theta$ y $p$ son probabilidades, lo que requiere la sigmoide.
+  \item \textbf{Las cantidades derivadas}: $\mathcal{R}_0(t)$ y $\mathcal{R}_e(t)$ se calculan sobre las muestras posteriores; el SIRD no reporta un número reproductivo.
+\end{itemize}
+
+\guia{Comparar con la versión de tasas constantes (experimento E7): si en la posterior $\beta_H(t)\beta_M(t)$ resulta prácticamente constante, el modelo más simple del manuscrito base basta.}

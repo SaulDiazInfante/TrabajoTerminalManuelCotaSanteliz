@@ -1,0 +1,28 @@
+%%% ==========================================================================
+\section{Medición del desempeño}
+\label{sec:desempeno}
+
+\guia{(5 págs.) Es la sección de resultados: una subsección por objetivo específico, en el orden de la sección~\ref{sec:contexto}.}
+
+\subsection{Métricas}
+\guia{Error relativo $L^2$, log-verosimilitud negativa, cobertura de los intervalos al \qty{95}{\percent} y ancho de las bandas~\cite{psaros2023uqreview}.
+Para el pronóstico: error en la semana y en la magnitud del pico.}
+
+\subsection{Ajuste de la incidencia con incertidumbre}
+\guia{Figura FD/FHD con media y bandas $\pm 2\sigma$, como la figura~7 de~\cite{zou2024neuraluq}, y estados no observados reconstruidos (mosquitos, susceptibles).}
+
+\subsection{Estimación de parámetros y de \texorpdfstring{$\Rcero$}{R0}}
+\guia{Figura con las bandas creíbles de $\beta_H(t)$, $\beta_M(t)$ y su producto, como la de $\beta(t)$ en la figura~7 de~\cite{zou2024neuraluq}, junto a las estimaciones constantes del manuscrito.
+Figura con $\mathcal{R}_0(t)$ y $\mathcal{R}_e(t)$ y la semana en que $\mathcal{R}_e$ cruza \num{1}.
+Tabla de las posteriores de $\theta$ y $p$ (media $\pm$ desviación estándar e intervalo creíble) para cada modelo.
+Correlación posterior entre las redes de $\beta_H$ y $\beta_M$ (identificabilidad).
+¿Coinciden los cambios de $\beta(t)$ con eventos conocidos (lluvias, campañas de control)?}
+
+\subsection{Pronóstico}
+\guia{Desempeño al entrenar con datos hasta distintas semanas (antes del pico, en el pico y después).
+¿Se reduce la incertidumbre al agregar datos, como en la figura~6 de~\cite{zou2024neuraluq}?}
+
+\subsection{Comparación con las líneas de base y entre modelos}
+\guia{Tabla: B-PINN con HMC frente a máxima verosimilitud y PINN determinista (métricas, estimaciones y tiempo de cómputo), para el modelo simplificado y para el completo.
+¿Qué aporta la cuantificación de incertidumbre que no aporta la máxima verosimilitud?
+¿Justifican los datos la complejidad del modelo completo?}

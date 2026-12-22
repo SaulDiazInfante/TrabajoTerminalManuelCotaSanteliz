@@ -1,0 +1,47 @@
+\chapter*{}
+\addcontentsline{toc}{chapter}{Declaración de logros}
+%%% MAXIMO 1 PÁGINA %%%%
+
+
+%%%% HEAD 
+\tikzstyle{mybox} = [draw=colorunison, fill=gray!20, very thick, rectangle, rounded corners, inner sep=10pt, inner ysep=20pt]
+\tikzstyle{fancytitle} =[text=white]
+
+
+\vspace{-7cm}
+\noindent \begin{tikzpicture}
+\node [mybox] (box){%
+\begin{minipage}{16cm}
+	 \mbox{}
+ 	\vspace{1cm}\\
+	{\bfseries\sffamily\Large \tttitulo}\\
+	\ttautor\\
+	Director(a): \ttdirector\\
+	Trabajo en colaboración con \ttcolaboracion \\
+	\rightline{\large\bfseries\sffamily \ttanio}
+\end{minipage}
+};
+\node[fancytitle, right=10pt, rounded corners] at (box.north west) {\includegraphics[scale=0.25]{figuras/escudouson.png}};
+\end{tikzpicture}
+%%%%
+
+%%% CUERPO DE LA DECLARACIÓN DE LOGROS AQUÍ 
+
+\section*{Descripción del trabajo}
+
+\guia{Plantilla: descripción clara del problema y de los productos o entregables, y el acceso para obtener más información (repositorio, página web).
+Máximo una página para toda la declaración; se escribe al final y debe leerse sola.
+Un párrafo breve cada uno:
+(1)~el problema: estimar la transmisión del dengue y explicar los casos hemorrágicos del brote de Hermosillo 2010;
+(2)~el enfoque, en lenguaje llano: una red neuronal que respeta un modelo epidemiológico y dice qué tan segura está de sus estimaciones;
+(3)~los entregables: código reproducible, ajuste de la incidencia con bandas de incertidumbre, $\Rcero$ con intervalos creíbles, pronóstico del brote y comparación con los métodos clásicos;
+(4)~el acceso: \ttrepositorio.}
+
+\section*{Logros}
+
+\guia{Plantilla: logros e impacto del proyecto, cambio logrado y posible cambio futuro; se valen declaraciones breves, estadísticas y citas.
+Sugerencia: 4--5 viñetas, cada una con una cifra (las cifras las pone Manuel), por ejemplo:
+$\Rcero = x$ con intervalo creíble al \qty{95}{\percent};
+el pronóstico con datos hasta la semana $k$ anticipa el pico con un error de $z$ semanas;
+el modelo completo de dos cepas mejora o no al simplificado en \ldots;
+la PINN bayesiana reproduce la estimación por máxima verosimilitud del manuscrito base y además cuantifica la incertidumbre.}

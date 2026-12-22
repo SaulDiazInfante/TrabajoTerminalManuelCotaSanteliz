@@ -1,0 +1,50 @@
+\chapter*{}
+\addcontentsline{toc}{chapter}{Reporte técnico} 
+%%% MAXIMO 25 PÁGINAS %%%%
+
+\pagestyle{fancy}
+\fancyhead[RO, LE]{\scriptsize\thepage}
+\fancyhead[RE]{\textcolor{colorunison}{Reporte técnico}} 
+
+\fancyhead[LO]{ } 
+
+%%%% HEAD 
+\tikzstyle{mybox} = [draw=colorunison, fill=gray!20, very thick, rectangle, rounded corners, inner sep=10pt, inner ysep=20pt]
+\tikzstyle{fancytitle} =[text=white]
+
+\vspace{-4cm}
+\noindent \begin{tikzpicture}
+\node [mybox] (box){%
+\begin{minipage}{16cm}
+        {\bfseries\sffamily\Large \tttitulo}\\
+	{ \ttautor}\\	
+	\rightline{\large\bfseries\sffamily \ttanio}
+\end{minipage}
+};
+\node[fancytitle, right=10pt, rounded corners, fill=colorunison] at (box.north west) {\huge Reporte técnico};
+\end{tikzpicture}
+%%% ∞
+
+
+\
+
+\guia{La plantilla pide comunicar los objetivos y el propósito del proyecto, cómo se llevó a cabo, qué logró y cómo otras instituciones pueden usar sus hallazgos, con:
+contexto y enfoque detallado; explicación técnica de cada etapa del ciclo de ciencia de datos; acceso al material para replicar cada etapa; impacto y difusión; y licencias de software.
+Su esquema de ejemplo no es obligatorio. Adecuaciones: \emph{Ingeniería de características} se sustituye por \emph{Modelo mecanístico}, y se añade \emph{Reproducibilidad, difusión y licencias}.
+Máximo 25 páginas; entre paréntesis, la extensión sugerida de cada sección.}
+
+%%% Una sección por archivo, en el orden del reporte.
+\input{reporte_tecnico/01_contexto}
+\input{reporte_tecnico/02_datos}
+\input{reporte_tecnico/03_modelo_mecanistico}
+\input{reporte_tecnico/04_lineas_base}
+\input{reporte_tecnico/05_modelo_propuesto}
+\input{reporte_tecnico/06_entrenamiento}
+\input{reporte_tecnico/07_desempeno}
+\input{reporte_tecnico/08_conclusiones}
+\input{reporte_tecnico/09_reproducibilidad}
+\input{reporte_tecnico/10_equipo}
+
+\addcontentsline{toc}{section}{Referencias}
+\bibliographystyle{plainnat} %% natbib; muestra el DOI (antes: miscelanea, de la plantilla)
+\bibliography{bibliografia}

@@ -1,0 +1,13 @@
+%%% ==========================================================================
+\section{Modelos de línea de base}
+\label{sec:linea-base}
+
+\guia{(2 págs.) Dos líneas de base: una epidemiológica y una de aprendizaje automático.}
+
+\subsection{Máxima verosimilitud con solución numérica de la EDO}
+\guia{El método del manuscrito base: solución numérica del sistema, verosimilitud de Poisson, optimización y perfiles de verosimilitud para $\beta_H$, $\beta_M$ y $\Rcero$ (\texttt{ProgramEstimation\_ODEpoissonModel.R} y figuras 3--13 del proyecto \emph{DengueProyect}).
+Es la referencia de los valores puntuales.}
+
+\subsection{PINN determinista}
+\guia{La misma arquitectura que el modelo propuesto, entrenada por mínimos cuadrados (sin incertidumbre).
+Separa lo que aporta la PINN de lo que aporta la cuantificación de incertidumbre.}

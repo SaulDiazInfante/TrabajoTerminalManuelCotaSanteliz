@@ -1,0 +1,19 @@
+%%% ==========================================================================
+\section{Análisis de datos de entrada}
+\label{sec:datos}
+
+\guia{(3 págs.) Material: el repositorio del manuscrito base (\texttt{python\_code/data/reference/raw\_data}).
+Todo número de esta sección debe salir de un script, no escribirse a mano.}
+
+\subsection{Fuente y descripción}
+\guia{Institución que generó los datos, periodo, registros nominales frente a agregados, variables usadas, unidad temporal (semana epidemiológica) y total de casos FD y FHD.}
+
+\subsection{Preprocesamiento}
+\guia{De registros nominales a incidencia semanal, ventana de análisis, incidencia acumulada y escalamiento; cada paso con el script que lo hace.}
+
+\subsection{Análisis exploratorio}
+\guia{Serie semanal FD y FHD (figura), proporción FHD/FD en el tiempo, semana del pico y crecimiento inicial.}
+
+\subsection{Calidad y limitaciones de los datos}
+\guia{Subregistro (parámetro $p$) y retrasos de notificación.
+\textbf{Verificar}: los conteos semanales de \texttt{frequency\_per\_week\_*.csv} son todos múltiplos de \num{9} (¿factor de expansión?); aclararlo con la fuente antes de modelar.}

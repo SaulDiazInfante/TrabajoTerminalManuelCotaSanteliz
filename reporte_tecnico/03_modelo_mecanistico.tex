@@ -1,0 +1,31 @@
+%%% ==========================================================================
+\section{Modelo mecanístico}
+\label{sec:modelo}
+
+\guia{(4 págs.) Sustituye a \emph{Ingeniería de características}: en una PINN, la ``física'' que se le da a la red es el equivalente de las características diseñadas.
+Dos modelos en orden de complejidad: primero el simplificado, que sirve para poner a punto la PINN, y después el completo de dos cepas.
+Material: \texttt{simplifiedModel.tex}, \texttt{twoStrainsModel.tex}, \texttt{tableParameters.tex} y \texttt{tbl\_parameters\_values.tex} del manuscrito base, y Feng y Velasco-Hernández~\cite{feng1997competitive}.}
+
+\subsection{Hipótesis comunes y diagrama de flujo}
+\guia{Hipótesis compartidas: un año de dinámica, DENV-1 y DENV-2, ADE y fracción reportada $p$.
+Diagrama de compartimentos (TikZ) que distinga qué partes pertenecen solo al modelo completo.}
+
+\subsection{Modelo simplificado}
+\guia{De \texttt{simplifiedModel.tex}: población humana constante, sin nacimientos ni muertes ($\mu_H = 0$), y una sola clase de recuperados.
+Sistema de EDO, fuerzas de infección y su $\Rcero$ en forma cerrada.
+Justificar por qué es razonable para un brote de un año.
+Revisar las erratas del manuscrito: en $\dot M_1$ aparece $-\mu_M M_s$ en lugar de $-\mu_M M_1$, y $B_{M_1}$ está definido dos veces.}
+
+\subsection{Modelo completo de dos cepas}
+\guia{De \texttt{twoStrainsModel.tex}: dinámica demográfica humana ($\mu_H$, $N_S$, $N_{S_{-1}}$), incidencias acumuladas $C^{[c]}$ y $C^{[h]}$, y $R_{0c}$, $R_{0h}$ y $\Rcero$.
+Señalar qué términos agrega respecto al simplificado.}
+
+\subsection{Modelo de observación}
+\guia{Cómo se relacionan los estados con los casos reportados: incidencia acumulada, fracción reportada $p$ y verosimilitud de Poisson (manuscrito) frente a la aproximación gaussiana (la que admite NeuralUQ).
+Esta decisión afecta las secciones~\ref{sec:linea-base} y~\ref{sec:modelo-propuesto}.}
+
+\subsection{Parámetros e identificabilidad}
+\guia{Qué parámetros se fijan con la literatura (tabla completa en el Apéndice~B) y cuáles se infieren en cada modelo: $\beta_H(t)$ y $\beta_M(t)$ como funciones del tiempo, y $\theta$ y $p$ como constantes.
+Justificarlo con los perfiles de verosimilitud del manuscrito base y con Kharazmi et al.~\cite{kharazmi2021identifiability}, que estudian precisamente parámetros variables en el tiempo en modelos epidemiológicos.
+Explicar que con datos solo de humanos se identifica sobre todo el producto $\beta_H\beta_M$, y que el modelo de tasas constantes del manuscrito es un caso particular.
+\textbf{Verificar}: en el manuscrito, $\beta_H = \num{0.95}$ en la tabla de valores contra el rango $(0, \num{0.05}]$ en la de parámetros.}

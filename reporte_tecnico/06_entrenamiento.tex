@@ -1,0 +1,34 @@
+%%% ==========================================================================
+\section{Metodología de entrenamiento del modelo}
+\label{sec:entrenamiento}
+
+\guia{(3 págs.) La inferencia es \textbf{solo con HMC}.
+Debe permitir que otra persona repita cada corrida: hiperparámetros, semillas y equipo de cómputo.}
+
+\subsection{Muestreo del posterior con HMC}
+\guia{Con tasas variables, HMC muestrea conjuntamente la red de estados, las dos redes de $\beta$ y las constantes $\theta$, $p$.}
+\guia{Idea de HMC~\cite{neal2011hmc}: dinámica hamiltoniana, integrador \emph{leapfrog} y aceptación de Metropolis.
+Por qué es la referencia de cuantificación de incertidumbre en B-PINNs~\cite{yang2021bpinns,psaros2023uqreview} y su costo frente a una PINN determinista (tabla~5 de~\cite{zou2024neuraluq}).}
+
+\subsection{Diagnósticos de convergencia}
+\guia{Tasa de aceptación (meta cercana a \num{0.6}, como en NeuralUQ), \emph{burn-in}, trazas, varias cadenas con semillas distintas, $\widehat{R}$ y tamaño de muestra efectivo.
+Qué se hace si la cadena no mezcla: ajustar el paso, reparametrizar o inicializar desde la PINN determinista.}
+
+\subsection{Validación con datos sintéticos}
+\guia{Simular cada modelo con parámetros conocidos, añadir ruido y comprobar que HMC los recupera dentro de sus intervalos creíbles: es la prueba de identificabilidad práctica.}
+
+\subsection{Diseño de experimentos}
+\guia{Tabla de experimentos (ID, modelo, datos, objetivo):
+E0 reproducción del SIRD de NeuralUQ con HMC;
+E1 modelo simplificado con datos sintéticos;
+E2 modelo simplificado con datos reales;
+E3 modelo completo con datos sintéticos;
+E4 modelo completo con datos reales;
+E5 pronóstico (entrenar hasta la semana $k$);
+E6 comparación con las líneas de base;
+E7 ablación: tasas constantes (como en el manuscrito base) frente a $\beta_H(t)$ y $\beta_M(t)$, y frente a la modulación común $\kappa(t)$.
+En E1 y E3, los datos sintéticos se generan con tasas variables conocidas (por ejemplo, una onda estacional) para comprobar si HMC las recupera.}
+
+\subsection{Hiperparámetros}
+\guia{Arquitectura de la red de estados y de las redes de $\beta$, prioris (en particular $\sigma_{\varphi}$), valores de referencia $\bar\beta_H$ y $\bar\beta_M$, $\sigma$ de las verosimilitudes, número de puntos de colocación, y paso, pasos \emph{leapfrog}, \emph{burn-in} y número de muestras de HMC.
+Tiempo de cómputo y equipo.}

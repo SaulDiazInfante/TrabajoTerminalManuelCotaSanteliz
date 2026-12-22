@@ -1,0 +1,22 @@
+\documentclass[12pt, twoside, openright]{book}
+\input{00_preambulo}
+\begin{document}
+    %%% FRONTMATTER
+    \frontmatter
+    \include{01_portada}
+    \includepdf[pages=-]{hoja-de-liberacion.pdf} %%% ESTA ARHIVO SERÁ ENTREGADA POR EL COORDINADOR AL ESTUDIANTE
+    \include{02_dedicatoria} %%% OPCIONAL SI QUIERE ESCRIBIR LA DEDICATORIA
+    \include{03_agradecimientos}
+    \tableofcontents
+%%% MAINMATTER
+    \mainmatter
+    \onehalfspacing
+    \include{04_declaracion_logros}   %%% máx. 1 pág.
+    \include{05_resumen_ejecutivo}    %%% máx. 3 págs.
+    \include{06_reporte_tecnico}      %%% máx. 25 págs.; sus secciones están en reporte_tecnico/
+    \backmatter
+    \appendix
+    \include{07_apendice_a_r0}          %%% A: derivación de R0
+    \include{08_apendice_b_parametros}  %%% B: parámetros del modelo
+    \include{09_apendice_c_codigo}      %%% C: documentación del código
+\end{document}

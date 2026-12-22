@@ -1,0 +1,87 @@
+\usepackage[spanish,es-lcroman,es-nodecimaldot]{babel} 
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{fontawesome5}
+\usepackage[colorlinks=true,
+    allcolors=colorunison,
+    pdftex,
+    pdfpagelabels,
+    bookmarks,
+    hyperindex,
+    hyperfigures]{hyperref}
+\usepackage[dvipsnames]{xcolor} 
+\usepackage{fancyhdr}
+\usepackage{dsfont}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{paralist}
+\usepackage{amsmath}
+\usepackage{siunitx} %%% toda cantidad numérica con \num{}, \qty{}{} o \numrange{}{}
+\sisetup{output-decimal-marker = {.}, group-separator = {\,}} 
+\setlength{\emergencystretch}{2em} 
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib} %%% citas numéricas; estilo plainnat (muestra el DOI)
+\usepackage{doi} %%% \doi{} como enlace a https://doi.org/ en la lista de referencias
+\usepackage{appendix}
+\usepackage{fancyvrb}
+\usepackage{makeidx}
+\usepackage{smartdiagram}
+\usepackage{tikz}
+\usetikzlibrary{arrows,positioning,shapes,fit,calc}
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+\usetikzlibrary{shapes,snakes}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{color}
+\usepackage[Lenny]{fncychap}
+\usepackage{tocloft}
+\usepackage{pdfpages}
+\usepackage[nottoc,numbib]{tocbibind}
+\usepackage{lipsum} 
+\geometry{left=2.5cm,right=2.5cm,top=3.5cm,bottom=3cm}
+\definecolor{colorunison}{rgb}{0.69, 0.44, 0.09} %%% DEFINIMOS 
+\titleformat{\section}
+{\color{colorunison}\normalfont\Large\bfseries\sffamily}
+{\color{colorunison}\thesection}{1em}{}
+\renewcommand*\thesection{\arabic{section}}
+\renewcommand{\cftdot}{}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\newcommand{\tttitulo}{
+    Redes neuronales Baayesianas informadas por la física y 
+    cuantificación de incertidumbre para la estimación de 
+    brotes de dengue hemorrágico: caso Hermosillo 2010
+} %%% TÍTULO TENTATIVO
+\newcommand{\ttautor}{Manuel Andrés Cota Santeliz}
+\newcommand{\ttdirector}{Dr.\ Saúl Díaz-Infante Velasco}
+\newcommand{\ttcolaboracion}{[Nombre de la institución correspondiente]} %%% POR DEFINIR
+\newcommand{\ttanio}{2026}
+\newcommand{\ttrepositorio}{
+    \url{https://github.com/POR-DEFINIR}
+}
+
+\newif\ifguias
+\guiastrue
+\newcommand{\guia}[1]{\ifguias\begin{quote}\small\sffamily\sloppy\color{gray}\textbf{\faLightbulb[regular]\ Guía.} #1\end{quote}\fi}
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO:} #1\textbf{]}}}
+
+%%% Notación del modelo (definir aquí y reutilizar)
+\newcommand{\Rcero}{\mathcal{R}_0}
+
+%%% CODIGO PARA NO IMPRIMIR LAS HOJAS EN BLANCO
+\let\origdoublepage\cleardoublepage
+\newcommand{\clearemptydoublepage}{\clearpage{\pagestyle{empty}\origdoublepage}}
+\let\cleardoublepage\clearemptydoublepage
+
+%%% Bibliografía como sección sin número (en la plantilla era un \renewenvironment{thebibliography};
+%%% con natbib basta redefinir \bibsection).
+\makeatletter
+\AtBeginDocument{%
+  \renewcommand{\bibsection}{%
+    \section*{\bibname}%
+    \@mkboth{\MakeUppercase\bibname}{\MakeUppercase\bibname}}}
+\makeatother
+%%%

@@ -1,0 +1,471 @@
+\subsection{Formulación bayesiana (B-PINN)}
+\label{subsec:bpinn}
+
+%%% BORRADOR v2 (Claude, 2026-12-18) para revisión de Manuel y Saúl: beta_H(t) y beta_M(t) como funciones del tiempo.
+%%% Sigue la sec. 2 y el ejemplo SIRD (sec. 4.2, examples/inverse_sird.py) de NeuralUQ.
+
+Siguiendo a Yang et al.~\cite{yang2021bpinns} y Zou et al.~\cite{zou2024neuraluq}, el problema inverso se plantea en un marco bayesiano.
+Los estados del modelo y sus parámetros desconocidos se representan con sustitutos (\emph{procesos}, en la terminología de NeuralUQ) cuyos parámetros son variables aleatorias.
+La formulación es la misma para el modelo simplificado y para el completo de la sección~\ref{sec:modelo}; solo cambian el vector de estados y el lado derecho de la EDO.
+A diferencia del manuscrito base, que supone tasas de transmisión constantes, aquí $\beta_H$ y $\beta_M$ son \emph{funciones del tiempo}, igual que $\beta(t)$, $\gamma(t)$ y $\nu(t)$ en el ejemplo SIRD.
+Así el modelo puede capturar cambios en la transmisión durante el brote (estacionalidad del vector, lluvias, control vectorial) sin especificarlos de antemano.
+
+\paragraph{Escalamiento y vector de estados.}
+El tiempo $t \in [0, T]$ se mide en semanas y todas las poblaciones se escalan por $N_H$, de modo que las fuerzas de infección se escriben con $N_H = 1$.
+Como la población total de mosquitos satisface $\dot N_M = \Lambda_M - \mu_M N_M$, se conoce en forma cerrada,
+\begin{equation}
+  N_M(t) = N_M^{\ast} + \bigl(N_M(0) - N_M^{\ast}\bigr) e^{-\mu_M t},
+  \qquad N_M^{\ast} = \Lambda_M / \mu_M,
+  \label{eq:NM}
+\end{equation}
+y la clase de susceptibles se elimina como $M_s = N_M(t) - M_1 - M_2$.
+Es el análogo de $S = n - I - R - D$ en el ejemplo SIRD de NeuralUQ.
+El vector de estados que aproxima la red es
+\begin{equation}
+  \mathbf{u}(t) = \bigl(M_1, M_2, S, I_1, I_2, S_{-1}, Y_{-1}^{[c]}, Y_{-1}^{[h]}, Z^{[c]}, CI^{[h]}\bigr)^{\top} \in \mathbb{R}^{10},
+  \label{eq:estados}
+\end{equation}
+donde $Z^{[c]} = p\,CI^{[c]}$ son los casos clásicos \emph{reportados} acumulados y $CI^{[h]}$ los casos hemorrágicos acumulados (notación del manuscrito base).
+La clase $R$ no se aproxima porque $N_S$ y $N_{S_{-1}}$ son constantes y $R = N_H - S - I_1 - I_2 - S_{-1} - Y_{-1}^{[c]} - Y_{-1}^{[h]}$.
+Solo dos componentes se observan; las otras ocho son estados latentes que la red reconstruye.
+
+\paragraph{Sustitutos.}
+Los estados se aproximan con una red totalmente conectada $\mathcal{N}_{\boldsymbol{\vartheta}}$ con pesos $\boldsymbol{\vartheta}$,
+\begin{equation}
+  \mathbf{u}_{\boldsymbol{\vartheta}}(t) = \operatorname{softplus}\bigl(\mathcal{N}_{\boldsymbol{\vartheta}}(a\,t)\bigr),
+  \label{eq:surrogate}
+\end{equation}
+donde $a > 0$ reescala la entrada (por ejemplo $a = 1/T$) y la función $\operatorname{softplus}(z) = \log(1 + e^{z})$ garantiza la positividad de las poblaciones, como en el ejemplo SIRD.
+Cada tasa de transmisión se aproxima con su propia red bayesiana pequeña, con salida positiva:
+\begin{equation}
+  \beta_H(t) = \bar\beta_H\,\frac{\operatorname{softplus}\bigl(\mathcal{N}_{\boldsymbol{\varphi}_H}(a\,t)\bigr)}{\log 2},
+  \qquad
+  \beta_M(t) = \bar\beta_M\,\frac{\operatorname{softplus}\bigl(\mathcal{N}_{\boldsymbol{\varphi}_M}(a\,t)\bigr)}{\log 2},
+  \label{eq:beta-t}
+\end{equation}
+donde $\bar\beta_H$ y $\bar\beta_M$ son valores de referencia (por ejemplo, las estimaciones de tasas constantes del manuscrito base).
+Como $\operatorname{softplus}(0) = \log 2$, con pesos nulos se tiene $\beta_H(t) \equiv \bar\beta_H$ y $\beta_M(t) \equiv \bar\beta_M$: la priori queda centrada en el modelo de tasas constantes, y la posterior solo se aleja de él si los datos lo piden.
+En el ejemplo SIRD se usa directamente la salida softplus; el reescalamiento por $\bar\beta$ es una adaptación, necesaria porque $\beta_H$ y $\beta_M$ tienen órdenes de magnitud distintos.
+Las demás incógnitas, $\boldsymbol{\lambda} = (\theta, p)$, siguen siendo constantes y se modelan con el sustituto identidad de NeuralUQ sobre variables no restringidas $\widetilde{\boldsymbol{\lambda}} = (\widetilde{\theta}, \widetilde{p})$:
+\begin{equation}
+  \theta = \varsigma(\widetilde{\theta}), \qquad
+  p = \varsigma(\widetilde{p}),
+  \label{eq:reparam}
+\end{equation}
+con $\varsigma(z) = 1/(1 + e^{-z})$, de modo que $\theta, p \in (0, 1)$.
+Todas las variables aleatorias del modelo se agrupan en $\boldsymbol{\Theta} = (\boldsymbol{\vartheta}, \boldsymbol{\varphi}_H, \boldsymbol{\varphi}_M, \widetilde{\boldsymbol{\lambda}})$.
+Los demás parámetros,
+\[
+  \boldsymbol{\eta} = (b, \mu_M, \Lambda_M, \alpha_c, \alpha_h, \sigma, \mu_H, N_S, N_{S_{-1}}),
+\]
+se fijan con los valores del Apéndice~B.
+
+\paragraph{Residuo físico.}
+Sea $\mathbf{f}(\mathbf{u}; \boldsymbol{\beta}(t), \boldsymbol{\lambda}, \boldsymbol{\eta})$, con $\boldsymbol{\beta}(t) = (\beta_H(t), \beta_M(t))$, el lado derecho del modelo de la sección~\ref{sec:modelo}, con las fuerzas de infección evaluadas en las tasas variables,
+\begin{equation}
+  B_{M_i}(t) = \frac{\beta_H(t)\, b}{N_H}\, M_i, \qquad
+  A_{X}(t) = \frac{\beta_M(t)\, b}{N_H}\, X, \quad X \in \{I_1, I_2, Y_{-1}^{[c]}, Y_{-1}^{[h]}\},
+  \label{eq:fuerzas-t}
+\end{equation}
+y completado con las ecuaciones de las incidencias acumuladas,
+\begin{equation}
+  \frac{dZ^{[c]}}{dt} = p\Bigl[(B_{M_1} + B_{M_2})\,S + (1-\theta)\,\sigma B_{M_2} S_{-1}\Bigr],
+  \qquad
+  \frac{dCI^{[h]}}{dt} = \theta\,\sigma B_{M_2} S_{-1}.
+  \label{eq:acumuladas}
+\end{equation}
+El residuo de la red es
+\begin{equation}
+  \mathbf{r}_{\boldsymbol{\Theta}}(t) = \frac{d\mathbf{u}_{\boldsymbol{\vartheta}}}{dt}(t) - \mathbf{f}\bigl(\mathbf{u}_{\boldsymbol{\vartheta}}(t); \boldsymbol{\beta}_{\boldsymbol{\varphi}}(t), \boldsymbol{\lambda}, \boldsymbol{\eta}\bigr),
+  \label{eq:residuo}
+\end{equation}
+donde la derivada se calcula por diferenciación automática y $\boldsymbol{\beta}_{\boldsymbol{\varphi}}$ denota las tasas~\eqref{eq:beta-t}.
+Cada uno de los diez componentes de $\mathbf{r}_{\boldsymbol{\Theta}}$ corresponde a una ecuación del modelo y mide cuánto se aparta la red de ella.
+Por ejemplo, el componente de los susceptibles es
+\begin{equation}
+  r_S(t) = \frac{dS_{\boldsymbol{\vartheta}}}{dt}(t)
+  - \Bigl[\mu_H N_S - \bigl(B_{M_1}(t) + B_{M_2}(t)\bigr) S_{\boldsymbol{\vartheta}}(t) - \mu_H S_{\boldsymbol{\vartheta}}(t)\Bigr],
+  \qquad
+  B_{M_i}(t) = \frac{\beta_H(t)\, b}{N_H}\, M_{i,\boldsymbol{\vartheta}}(t),
+  \label{eq:residuo-S}
+\end{equation}
+donde $S_{\boldsymbol{\vartheta}}$, $M_{1,\boldsymbol{\vartheta}}$ y $M_{2,\boldsymbol{\vartheta}}$ son salidas de la red de estados y $\beta_H(t)$ es la salida de su red~\eqref{eq:beta-t}.
+Para evaluarlo en un instante $t_j$ se evalúa la red de estados (y su derivada), se evalúa la red de $\beta_H$ y se sustituye en el lado derecho; no interviene ningún dato.
+En $r_S$ solo intervienen $\boldsymbol{\vartheta}$ y $\boldsymbol{\varphi}_H$; las demás variables de $\boldsymbol{\Theta}$ aparecen en otros componentes: $\boldsymbol{\varphi}_M$ en $r_{M_1}$ y $r_{M_2}$ (a través de $A_X(t)$), y $\theta$ y $p$ en $r_{Z^{[c]}}$, $r_{CI^{[h]}}$ y en los de las clases $Y_{-1}$.
+Si $\mathbf{r}_{\boldsymbol{\Theta}}(t) = \mathbf{0}$ para todo $t$, las curvas de la red son una solución exacta del sistema.
+Con tasas variables el sistema deja de ser autónomo, pero la PINN no lo nota: el residuo se evalúa punto a punto en el tiempo.
+Las redes de $\beta_H$ y $\beta_M$ entran solo en el residuo, así que los datos las informan únicamente a través de la física.
+El residuo se evalúa en $N_f$ puntos de colocación $\{t_j\}_{j=1}^{N_f} \subset [0, T]$, que pueden extenderse más allá de la última semana observada para el pronóstico (experimento E5).
+
+\paragraph{Caso del modelo simplificado.}
+    La formulación anterior se aplica sin cambios al modelo simplificado de la
+sección~\ref{sec:modelo} (experimentos E1 y E2): basta con tomar $\mu_H = 0$ en
+$\mathbf{f}$, con lo que desaparecen los términos demográficos $\mu_H N_S$ y 
+$\mu_H N_{S_{-1}}$, y con eliminar $N_S$, $N_{S_{-1}}$ y $\mu_H$ de 
+$\boldsymbol{\eta}$.
+
+    El vector de estados~\eqref{eq:estados}, los sustitutos, las verosimilitudes y 
+las prioris son los mismos, de modo que el código y los hiperparámetros puestos a 
+punto con el simplificado se trasladan directamente al completo.
+Como el $\Rcero$ del simplificado es el límite $\mu_H \to 0$ del completo 
+(Apéndice~A), las distribuciones posteriores de ambos modelos son comparables.
+\todo{
+    Antes de implementar, cotejar el simplificado con el completo: en 
+    \texttt{simplifiedModel.tex},
+    $\dot M_1$ usa $-\mu_M M_s$ en lugar de $-\mu_M M_1$; $B_{M_1}$ 
+    aparece dos veces; y la fuerza de infección de $M_2$ incluye solo 
+    $Y_{-1}^{[h]}$, mientras que en el completo incluye 
+    $Y_{-1}^{[c]} + Y_{-1}^{[h]}$.
+}
+
+\paragraph{Datos y verosimilitudes.}
+Los datos son las incidencias acumuladas escaladas
+$
+    \mathcal{D}_u 
+    := \{(t_i, \mathbf{y}_i)\}_{i=1}^{N_u}
+$, 
+con 
+$
+    \mathbf{y}_i = (y_i^{[c]}, y_i^{[h]})
+$,
+y las pseudo-observaciones del residuo 
+$\mathcal{D}_f = \{(t_j, \mathbf{0})\}_{j=1}^{N_f}$.
+Como en NeuralUQ, ambas verosimilitudes son gaussianas:
+\begin{align}
+    & \underbrace{
+        p(\mathcal{D}_u \mid \boldsymbol{\Theta}) 
+            = 
+            \prod_{i=1}^{N_u}
+                \mathcal{N}
+                    \bigl(
+                        \mathbf{y}_i \mid \mathbf{H}\,
+                        \mathbf{u}_{\boldsymbol{\vartheta}}(t_i),
+                        \ \sigma_u^2 \mathbf{I}_2
+                    \bigr),
+    }_{\text{Datos}}
+    \label{eq:lik-datos}
+    \\
+    & \underbrace{
+        p(\mathcal{D}_f \mid \boldsymbol{\Theta}) 
+            = 
+            \prod_{j=1}^{N_f} 
+                \mathcal{N}
+                    \bigl(
+                        \mathbf{0} \mid \mathbf{r}_{\boldsymbol{\Theta}}(t_j),
+                        \ \sigma_f^2 \mathbf{I}_{10}\bigr),          
+        }_{\text{F\'isica}}
+        \label{eq:lik-fisica}                  
+    \end{align}
+donde $\mathbf{H}$ selecciona las componentes $(Z^{[c]}, CI^{[h]})$ de $\mathbf{u}$.
+La desviación $\sigma_u$ representa el ruido de los datos (incertidumbre aleatoria) y $\sigma_f$ la confianza en el modelo mecanístico: un $\sigma_f$ pequeño impone la EDO con más fuerza.
+La ecuación~\eqref{eq:lik-datos} es una aproximación gaussiana del modelo de observación de Poisson del manuscrito base, que es la verosimilitud que admite NeuralUQ.
+Se usa la incidencia acumulada, como en el manuscrito base (y como $R$ y $D$ en el ejemplo SIRD), porque es una curva monótona y suave, más fácil de aproximar con la red.
+Su costo es que los errores de semanas sucesivas quedan correlacionados, mientras que~\eqref{eq:lik-datos} los supone independientes; esto tiende a subestimar la incertidumbre y se discute en la sección~\ref{sec:conclusiones}.
+
+Al igual que en NeuralUQ, $\sigma_u$ y $\sigma_f$ son hiperparámetros fijos, no se infieren.
+$\sigma_u$ se elige a partir de la escala del ruido de conteo de los datos escalados (para un conteo de Poisson, la desviación es del orden de $\sqrt{y}/N_H$) y $\sigma_f$ a partir de la magnitud típica del residuo de la PINN determinista.
+La sensibilidad de los resultados a ambos valores, y al número de puntos de colocación $N_f$, se reporta en la sección~\ref{sec:entrenamiento}.
+
+\paragraph{Pseudo-observaciones y puntos de colocación.}
+    Los elementos de $\mathcal{D}_u$ son mediciones. Los elementos de 
+    $\mathcal{D}_f$ son el resultado de la afirmación de que el modelo 
+    mecanístico cumple en ese instante, escrita como si fuera un dato con ruido,
+    pero en términos de una Gaussiana con media cercana a cero  
+    (residuo en el punto de colocación con ruido Gaussiano)
+\begin{equation}
+    \mathbf{0} = \mathbf{r}_{\boldsymbol{\Theta}}(t_j) + 
+    \boldsymbol{\varepsilon}_j,
+    \qquad
+    \boldsymbol{\varepsilon}_j \sim \mathcal{N}(\mathbf{0}, \sigma_f^2 
+    \mathbf{I}_{10}),
+    \qquad j = 1, \ldots, N_f,
+    \label{eq:pseudo-obs}
+\end{equation}
+que es exactamente lo que expresa~\eqref{eq:lik-fisica}.
+Por eso se llaman pseudo-observaciones: tanto su valor (siempre $\mathbf{0}$)
+como los instantes $t_j$ en que se imponen, los \emph{puntos de colocación}, los 
+elige el modelador.
+En el ejemplo SIRD de NeuralUQ los puntos de colocación 
+coinciden con los días de entrenamiento; aquí pueden elegirse 
+con libertad en $[0, T]$.
+Es posible usar una malla más fina que la semanal, para que la red no 
+oscile entre semanas con datos, o extenderla más allá de la última semana 
+observada, que es como se hace el pronóstico (E5): ahí solo la física guía a la 
+red. Además, $\mathcal{D}_f$ es el único canal por el que se informan los ocho 
+estados latentes, $\beta_H(t)$ y $\beta_M(t)$, porque $\mathcal{D}_u$ solo 
+restringe $Z^{[c]}$ y $CI^{[h]}$.
+
+    Como $N_f$ es arbitrario, también lo es el peso relativo 
+de la física en la posterior.
+En~\eqref{eq:neglogpost}, el término de datos suma $2N_u$ errores cuadráticos 
+ponderados por $1/(2\sigma_u^2)$, y el de física suma $10 N_f$ ponderados por 
+$1/(2\sigma_f^2)$.
+
+    Al duplicar el número de puntos de colocación se duplica 
+el peso de la física, lo mismo que dividir $\sigma_f$ entre $\sqrt{2}$;
+solo el cociente $\sigma_f/\sqrt{N_f}$ fija la fuerza con que se impone
+la EDO. Por ejemplo, con \num{40} semanas de datos hay \num{80} números observados,
+mientras que una malla diaria en las mismas \num{40} semanas genera 
+$\num{280} \times \num{10} = \num{2800}$ pseudo-observaciones.
+De aquí salen tres reglas prácticas:
+\begin{enumerate}[(i)]
+    \item
+        $\sigma_f$ y $N_f$ se reportan y se calibran juntos;
+    \item 
+        al comparar corridas con horizontes distintos (E5) se mantiene fija la 
+        \emph{densidad} de colocación (puntos por semana) y no $N_f$;
+    \item 
+        las pseudo-observaciones no son información independiente, 
+        aunque~\eqref{eq:lik-fisica} las cuente como tal, de modo que un $N_f$ 
+        grande puede producir bandas artificialmente estrechas, sobre todo en los 
+        estados latentes y en $\beta_H(t)$ y $\beta_M(t)$.
+\end{enumerate}
+
+\paragraph{Distribuciones a priori.}
+    
+    Para los pesos de la red se usa una normal isotrópica,
+$
+    {
+        \boldsymbol{\vartheta} \sim \mathcal{N}(\mathbf{0},
+        \sigma_{\vartheta}^2 \mathbf{I})
+    }
+$ 
+(en el ejemplo SIRD, $\sigma_{\vartheta} = \num{0.5}$ para la red de estados).
+Para las redes de las tasas de transmisión $\beta_{H}(t)$, $\beta_M(t)$ 
+proponemos una arquitectura $[1, 20, 1]$ y 
+$
+    \boldsymbol{\varphi}_H,
+    \boldsymbol{\varphi}_M 
+        \sim 
+            \mathcal{N}(\mathbf{0}, \sigma_{\varphi}^2 \mathbf{I})
+$ 
+con $\sigma_{\varphi} = \num{1}$.
+De acuerdo a la relación en ~\eqref{eq:beta-t}, esta distribución a priori está 
+centrada en las tasas constantes de referencia. Además, $\sigma_{\varphi}$ 
+controla la variación en el tiempo. De hecho, este es el nuevo parámetro funcional 
+y, por consiguiente, el más importante de esta versión.
+Para las dos constantes se usan prioris normales independientes en la escala sin restricción,
+\begin{equation}
+    \widetilde{\theta} \sim \mathcal{N}\bigl(\widetilde{\theta}_0, s_\theta^2\bigr),
+    \qquad
+    \widetilde{p} \sim \mathcal{N}\bigl(\widetilde{p}_0, s_p^2\bigr),
+    \qquad
+    p(\widetilde{\boldsymbol{\lambda}}) = p(\widetilde{\theta})\, p(\widetilde{p}),
+    \label{eq:priori-constantes}
+\end{equation}
+donde las medias se eligen para que, transformadas por~\eqref{eq:reparam}, 
+coincidan con los valores de referencia de la literatura.
+Por ejemplo, 
+$
+    \varsigma(\widetilde{p}_0) = \num{0.025}
+$ para 
+$
+    p \in [\num{1}/\num{60}, \num{1}/\num{30}]
+$, es decir, 
+$
+    \widetilde{p}_0 = 
+        \log(\num{0.025}/\num{0.975}) \approx \num{-3.66}
+$.
+Las desviaciones $s_\theta$ y $s_p$ se eligen 
+con la amplitud del rango de cada 
+parámetro (Apéndice~B).
+
+\paragraph{Distribución posterior.}
+Por el teorema de Bayes,
+%
+\begin{equation} \label{eq:posterior}
+    p(\boldsymbol{\Theta} \mid \mathcal{D})
+        \propto
+    \underbrace{
+        p(
+            \mathcal{D}_u \mid \boldsymbol{\Theta}
+        )
+        \cdot\,
+        p(
+            \mathcal{D}_f \mid \boldsymbol{\Theta}
+        )\,
+    }_{\text{Verosimilitud}}
+    \,
+    \cdot
+    \underbrace{
+        p(\boldsymbol{\vartheta})\,
+        \cdot
+        p(\boldsymbol{\varphi}_H)\,
+        \cdot
+        p(\boldsymbol{\varphi}_M)\,
+        \cdot
+        p(\widetilde{\boldsymbol{\lambda}})
+    }_{\text{Prioris}}
+\end{equation}
+salvo una constante, su logaritmo negativo resulta
+\begin{equation}
+    \label{eq:neglogpost}
+    \begin{aligned}
+        -\log p(\boldsymbol{\Theta} \mid \mathcal{D})
+            &= 
+                \frac{1}{2\sigma_u^2} 
+                \sum_{i=1}^{N_u} 
+                \bigl\| 
+                    \mathbf{y}_i - \mathbf{H}\,
+                    \mathbf{u}_{\boldsymbol{\vartheta}}(t_i) 
+                \bigr\|^2
+                + 
+                \frac{1}{2\sigma_f^2} 
+                    \sum_{j=1}^{N_f} 
+                    \bigl\| 
+                        \mathbf{r}_{\boldsymbol{\Theta}}(t_j)
+                    \bigr\|^2 \\
+            &
+                \quad 
+                + 
+                \frac{
+                    \|\boldsymbol{\vartheta}\|^2
+                }{2\sigma_{\vartheta}^2}
+                + 
+                \frac{
+                    \|\boldsymbol{\varphi}_H\|^2 + \|\boldsymbol{\varphi}_M\|^2
+                }{2\sigma_{\varphi}^2}
+                + 
+                \frac{
+                    (\widetilde{\theta} - \widetilde{\theta}_0)^2
+                }{2 s_\theta^2}
+                + 
+                \frac{
+                    (\widetilde{p} - \widetilde{p}_0)^2
+                }{2 s_p^2}.
+        \end{aligned}
+\end{equation}
+Su minimizador (estimador MAP) es la PINN determinista de la 
+sección~\ref{sec:linea-base} con pesos $w_u \propto 
+\sigma_u^{-2}$ y $w_f \propto \sigma_f^{-2}$ y una 
+regularización $L^2$.
+La B-PINN no busca ese mínimo: muestrea toda la 
+distribución~\eqref{eq:posterior} con HMC 
+(sección~\ref{sec:entrenamiento}), cuya energía potencial es 
+precisamente~\eqref{eq:neglogpost}.
+
+\paragraph{Predicción e incertidumbre.}
+    Con $M$ muestras posteriores 
+    $\{\boldsymbol{\Theta}^{(m)}\}_{m=1}^{M}$, 
+    la media predictiva y la varianza epistémica de cada 
+    estado son
+\begin{equation}
+    \bar{\mathbf{u}}(t) = \frac{1}{M} \sum_{m=1}^{M} 
+    \mathbf{u}_{\boldsymbol{\vartheta}^{(m)}}(t),
+    \qquad
+    \bar{\sigma}_e^2(t) = \frac{1}{M} \sum_{m=1}^{M} 
+    \bigl(\mathbf{u}_{\boldsymbol{\vartheta}^{(m)}}(t) - 
+    \bar{\mathbf{u}}(t)\bigr)^2,
+  \label{eq:prediccion}
+\end{equation}
+y para las componentes observadas la varianza total es 
+$\bar\sigma^2 = \bar\sigma_e^2 + \sigma_u^2$.
+Las bandas $\bar{\mathbf{u}} \pm 2\bar\sigma$ son las que se 
+reportan en la sección~\ref{sec:desempeno}, como en la 
+figura~7 de~\cite{zou2024neuraluq}.
+
+    Las mismas fórmulas, aplicadas a $\beta_H^{(m)}(t)$ y 
+$\beta_M^{(m)}(t)$, dan bandas creíbles para las tasas de 
+transmisión, como las de $\beta(t)$ en la figura~7 
+de~\cite{zou2024neuraluq}.
+
+\paragraph{Números reproductivos dependientes del tiempo.}
+
+    El número reproductivo básico $\mathcal{R}_0$ es el número esperado de casos 
+secundarios que produce un caso típico en una población totalmente 
+susceptible~\cite{diekmann1990definition}.
+En modelos compartimentales autónomos se calcula como el radio espectral de la 
+matriz de siguiente generación~\cite{vandendriessche2002reproduction}, y así lo 
+obtiene el manuscrito base para el modelo de dos 
+cepas~\cite{diazinfante2026dengue}.
+Con tasas variables, el sistema deja de ser autónomo y esa definición ya no se 
+aplica directamente. 
+    
+    En la literatura hay tres maneras de extenderla.
+La primera, para coeficientes periódicos, define $\mathcal{R}_0$ como el radio 
+espectral de un operador integral de siguiente generación sobre el espacio de 
+funciones periódicas~\cite{bacaer2006epidemic,wang2008threshold}.
+Conserva el carácter de umbral, pero da un solo número para todo el ciclo y exige 
+que las tasas sean periódicas, algo que no puede suponerse con un único brote de 
+un año.
+
+    La segunda es estadística: estima el número reproductivo instantáneo $R_t$ 
+directamente de la curva de incidencia, con la ecuación de renovación y una 
+distribución del intervalo de 
+generación~\cite{fraser2007estimating,nishiura2009effective,cori2013new}.
+Para el dengue se ha extendido con intervalos de generación que dependen de la 
+temperatura~\cite{siraj2017temperature,codeco2018estimating}.
+
+    La tercera, que es la que se adopta aquí, evalúa la fórmula de $\mathcal{R}_0$ 
+del  modelo autónomo con los parámetros congelados en cada instante.
+Es la opción natural cuando las tasas se infieren como funciones del tiempo, como 
+en los trabajos que identifican parámetros variables con 
+PINNs~\cite{kharazmi2021identifiability,millevoi2024pinn}.
+Así, con las fórmulas del manuscrito base y las tasas evaluadas 
+en el instante $t$, se obtiene el número reproductivo básico instantáneo,
+\begin{equation}
+  \begin{aligned}
+    R_{0c}^2(t) 
+        & = 
+        \frac{
+            \beta_M(t)\, b\, N_M^{\ast}
+        }{
+            \mu_M N_H
+        } \cdot 
+        \frac{
+            \beta_H(t)\, b\, 
+            \bigl(
+                N_S + (1-\theta)\sigma N_{S_{-1}}
+            \bigr)
+        }{
+            (\alpha_c + \mu_H) N_H
+        }, 
+    \\
+    R_{0h}^2(t) 
+        &= 
+        \frac{\beta_M(t)\, b\, N_M^{\ast}}{\mu_M N_H}
+        \cdot 
+        \frac{
+            \beta_H(t)\, b\,
+            \theta \sigma N_{S_{-1}}
+        }{
+            (\alpha_h + \mu_H) N_H
+        },
+        \\
+        \mathcal{R}_0(t) 
+            &= 
+                \sqrt{
+                    R_{0c}^2(t) + R_{0h}^2(t)
+                },
+  \end{aligned}
+  \label{eq:R0t}
+\end{equation}
+que mide el potencial de transmisión en una población totalmente susceptible.
+Si en~\eqref{eq:R0t} se reemplazan $N_S$, $N_{S_{-1}}$ y $N_M^{\ast}$ por $S(t)$, $S_{-1}(t)$ y $M_S(t)$, se obtiene el número reproductivo efectivo $\mathcal{R}_e(t)$; la semana en que $\mathcal{R}_e(t)$ cruza el valor~\num{1} marca el inicio del descenso del brote.
+Ambos se calculan en cada muestra $\boldsymbol{\Theta}^{(m)}$ y se reportan como bandas creíbles.
+Con tasas constantes, $\mathcal{R}_0(t)$ se reduce al $\mathcal{R}_0$ del manuscrito base, que queda como caso particular.
+
+Esta definición tiene dos ventajas para este trabajo: se calcula directamente sobre las muestras posteriores de $\beta_H(t)$ y $\beta_M(t)$, sin suponer un intervalo de generación, y conserva la interpretación mecanística del manuscrito base.
+Su limitación es de fondo.
+El modelo base es un sistema autónomo de ecuaciones diferenciales deterministas, y su $\mathcal{R}_0$ se deduce con la teoría de van den Driessche y Watmough~\cite{vandendriessche2002reproduction}.
+Esa teoría garantiza que el equilibrio libre de enfermedad es localmente asintóticamente estable si $\mathcal{R}_0 < 1$ e inestable si $\mathcal{R}_0 > 1$, y el análisis de la variedad central en $\mathcal{R}_0 = 1$ permite clasificar la bifurcación (hacia adelante o hacia atrás) y la existencia de equilibrios endémicos por debajo del umbral.
+Con $\beta_H(t)$ y $\beta_M(t)$ dependientes del tiempo el sistema deja de ser autónomo: en general no tiene equilibrios endémicos, la estabilidad del equilibrio libre de enfermedad ya no se decide con los valores propios de una matriz fija, y no hay un parámetro que cruce un valor crítico.
+Por eso las conclusiones de la teoría de bifurcación del modelo determinista base \emph{no} pueden trasladarse al modelo con tasas variables, y $\mathcal{R}_0(t)$ no debe leerse como un umbral exacto.
+Solo describe el potencial de transmisión que habría si las condiciones del instante $t$ se mantuvieran, y es una buena aproximación cuando las tasas cambian lentamente respecto al tiempo de generación.
+Incluso con tasas periódicas, el $\mathcal{R}_0$ del ciclo no coincide en general con el promedio temporal de $\mathcal{R}_0(t)$~\cite{bacaer2007approximation}.
+\guia{Sugerencia: contrastar $\mathcal{R}_e(t)$ con el $R_t$ estimado solo de la incidencia con EpiEstim~\cite{cori2013new}, que no depende del modelo mecanístico; si ambos cruzan \num{1} en semanas cercanas, es un argumento a favor del modelo.}
+
+\paragraph{Identificabilidad de las tasas variables.}
+Pasar de dos constantes a dos funciones aumenta mucho la flexibilidad del modelo, y hay tres riesgos que conviene anticipar.
+(i)~$\mathcal{R}_0(t)$ y la fase de crecimiento dependen de $\beta_H(t)$ y $\beta_M(t)$ solo a través de su producto; como los mosquitos no se observan, separar cada factor depende sobre todo de la priori.
+Se espera una correlación posterior fuerte entre ambas redes, por lo que se reportarán principalmente el producto $\beta_H(t)\beta_M(t)$ y $\mathcal{R}_0(t)$.
+(ii)~Con unas pocas decenas de semanas de datos, dos funciones libres pueden absorber casi cualquier forma de la curva y confundirse con $p$ o con las condiciones iniciales; las redes pequeñas y la priori centrada en~\eqref{eq:beta-t} limitan este efecto.
+(iii)~En el pronóstico (E5) las tasas se extrapolan fuera de los datos, donde las redes solo siguen su priori; las bandas deben ensancharse allí.
+Si (i) resulta problemático, una alternativa más parsimoniosa es una sola modulación común, $\beta_H(t) = \bar\beta_H\,\kappa(t)$ y $\beta_M(t) = \bar\beta_M\,\kappa(t)$, con $\kappa$ una red bayesiana, que se interpreta como la estacionalidad de la actividad del vector.
+Qué versión se adopta lo deciden la validación con datos sintéticos generados con tasas variables conocidas (E1 y E3) y la comparación con la versión de tasas constantes (E7).
+
+La figura~\ref{fig:esquema-bpinn} resume la formulación.
+
+\input{figuras/esquema_bpinn}
+
+\todo{Verificar con el manuscrito: con $\Lambda_M$ y $\mu_M$ de la tabla de valores, $N_M^{\ast} \approx \num{60500}$, mientras que $M_S(0) = \num{120000}$; la población de mosquitos no empieza en equilibrio, de ahí la ecuación~\eqref{eq:NM}.}

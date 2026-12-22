@@ -1,0 +1,24 @@
+# Archivos auxiliares de la compilación local de LaTeX (latexmk / LaTeX Workshop).
+# Overleaf compila por su cuenta, así que nada de esto debe ir al repositorio.
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.xdv
+
+# PDF generado por la compilación local (los demás PDF, como hoja-de-liberacion.pdf, sí se versionan)
+00_main.pdf
+
+# Carpeta de salida, si se configura LaTeX Workshop para usarla
+build/

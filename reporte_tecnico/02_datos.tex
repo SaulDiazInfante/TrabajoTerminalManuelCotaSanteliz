@@ -7,9 +7,21 @@ Todo número de esta sección debe salir de un script, no escribirse a mano.}
 
 \subsection{Fuente y descripción}
 \guia{Institución que generó los datos, periodo, registros nominales frente a agregados, variables usadas, unidad temporal (semana epidemiológica) y total de casos FD y FHD.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item El tiempo se mide en semanas; los datos cubren de la semana 27 a la 53 de 2010.
+\end{itemize}}
 
 \subsection{Preprocesamiento}
 \guia{De registros nominales a incidencia semanal, ventana de análisis, incidencia acumulada y escalamiento; cada paso con el script que lo hace.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Escalamiento: todos los estados se dividen entre una constante común $c = 10^{5}$ antes del entrenamiento, porque las poblaciones difieren en varios órdenes de magnitud (unos \num{137700} mosquitos susceptibles frente a, como máximo, unos \num{7} casos hemorrágicos simultáneos).
+  \item Las tasas de reclutamiento $\Lambda_M$, $\Lambda_S$ y $\Lambda_{S_{-1}}$ y la población humana total $N_H$ también se dividen entre $c$.
+  \item Por qué hay que escalar $N_H$: las fuerzas de infección son bilineales; si $N_H$ no se escalara, cada término $\beta b M_i S / N_H$ quedaría $c$ veces más pequeño, y $\beta_H$ y $\beta_M$ casi no dejarían huella en el residuo de la EDO.
+  \item Datos combinados (\texttt{combined\_cols.csv}, los de la mejor corrida): son la solución sintética con las columnas $Z$ y $Y_{-1}^{[h]}$ reemplazadas por los casos reales FD y FHD de 2010; los otros diez estados siguen siendo sintéticos.
+  \item Los conteos reales son totales semanales, mientras que los $Z$ y $Y_{-1}^{[h]}$ sintéticos están en casos por día; por eso cada conteo semanal se divide entre \num{7}, se coloca a la mitad de su semana ($t = w + 0.5$) y se interpola linealmente entre semanas. Los totales semanales del resultado coinciden con los conteos reales.
+\end{itemize}}
 
 \subsection{Análisis exploratorio}
 \guia{Serie semanal FD y FHD (figura), proporción FHD/FD en el tiempo, semana del pico y crecimiento inicial.}
@@ -17,3 +29,9 @@ Todo número de esta sección debe salir de un script, no escribirse a mano.}
 \subsection{Calidad y limitaciones de los datos}
 \guia{Subregistro (parámetro $p$) y retrasos de notificación.
 \textbf{Verificar}: los conteos semanales de \texttt{frequency\_per\_week\_*.csv} son todos múltiplos de \num{9} (¿factor de expansión?); aclararlo con la fuente antes de modelar.}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Hay solo 26 conteos semanales de FD y FHD en la ventana (semanas 27 a 52); entre ellos los valores son interpolación lineal. Con \num{10000} puntos de entrenamiento, cada semana real aparece unas \num{385} veces en la verosimilitud.
+  \item Los puntos de prueba de la partición aleatoria están sobre la misma interpolación, así que para $Z$ y $Y_{-1}^{[h]}$ no son observaciones independientes: el MSE de prueba no detecta el sobreajuste al ruido semanal (ver la sección~\ref{sec:entrenamiento}).
+  \item Los conteos de FHD oscilan de una semana a otra cerca del pico (por ejemplo 53, 34 y 52 casos en las semanas 42 a 44).
+\end{itemize}}

@@ -4,3 +4,12 @@
 
 \guia{(1 pág.) Responder una por una las preguntas de la sección~\ref{sec:contexto}.
 Después, limitaciones (identificabilidad, aproximación gaussiana del conteo, costo de HMC y calidad de los datos) y trabajo futuro: explicar $\beta(t)$ con covariables (temperatura, lluvia, índices entomológicos), verosimilitud de Poisson, otros métodos de inferencia, otros brotes y la componente georreferenciada de la propuesta original.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item La verosimilitud de los datos supone errores independientes en los $N_u = \num{10000}$ puntos, pero los $Z$ y $Y_{-1}^{[h]}$ reales vienen de unas 26 semanas de conteos interpolados, así que cientos de puntos provienen del mismo conteo semanal. Esto sobrestima la información de los datos y tiende a subestimar la incertidumbre.
+  \item La verosimilitud es gaussiana y su desviación no se deriva del ruido de conteo; una verosimilitud de Poisson (como la del manuscrito base) queda como trabajo futuro.
+  \item Con datos reales únicamente (sin estados sintéticos de mosquitos ni de recuperados), $\beta_H$ y $\beta_M$ solo quedarían determinadas a través de su producto, y las tasas de transmisión podrían compensarse con las de recuperación. Una alternativa más parsimoniosa es una sola modulación común, $\beta_H(t) = \bar\beta_H\,\kappa(t)$ y $\beta_M(t) = \bar\beta_M\,\kappa(t)$, con $\kappa$ una red bayesiana, que se interpreta como la estacionalidad de la actividad del vector (experimento E7 de la guía original); no está implementada.
+  \item Convergencia: la mejor corrida es una sola cadena de \num{4000} muestras que todavía se desplaza a lo largo de la cresta $\theta/(\alpha_h + \mu_H)$, y la de \num{10000} muestras saltó a un régimen sobreajustado. Faltan varias cadenas, $\widehat{R}$ y tamaño de muestra efectivo.
+  \item Trabajo futuro sobre la verosimilitud: evaluar $Z$ y $Y_{-1}^{[h]}$ solo en sus puntos semanales (opción \texttt{--weekly-states}, implementada pero sin probar en corridas largas), o ponderar los puntos interpolados.
+  \item $\mathcal{R}_0(t)$ congela los parámetros en cada instante: no es un umbral exacto y las conclusiones de bifurcación del modelo autónomo no se trasladan al modelo con parámetros variables.
+\end{itemize}}

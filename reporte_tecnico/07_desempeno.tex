@@ -7,9 +7,27 @@
 \subsection{Métricas}
 \guia{Error relativo $L^2$, log-verosimilitud negativa, cobertura de los intervalos al \qty{95}{\percent} y ancho de las bandas~\cite{psaros2023uqreview}.
 Para el pronóstico: error en la semana y en la magnitud del pico.}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Métrica que ya calcula \texttt{pipeline.py}: el MSE de los datos por muestra, con cada estado dividido entre su desviación estándar, en el rango de entrenamiento y en el de prueba, y el MSE del residuo (\texttt{mse\_by\_sample.csv} y \texttt{.png}).
+  \item Mejor corrida (job 2281742), promedio sobre muestras: \num{0.0048} en entrenamiento, \num{0.00488} en prueba y \num{6.1e-8} para el residuo.
+  \item Advertir que el MSE de prueba de $Z$ y $Y_{-1}^{[h]}$ no es una validación independiente (sección~\ref{sec:datos}); las métricas de la guía (error $L^2$, cobertura, ancho de bandas) todavía no se calculan.
+\end{itemize}}
 
 \subsection{Ajuste de la incidencia con incertidumbre}
 \guia{Figura FD/FHD con media y bandas $\pm 2\sigma$, como la figura~7 de~\cite{zou2024neuraluq}, y estados no observados reconstruidos (mosquitos, susceptibles).}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Las bandas de las figuras son $\bar{\mathbf{u}} \pm 2\bar{\boldsymbol{\sigma}}_e$~\eqref{eq:prediccion}: solo incertidumbre epistémica, sin sumar $\sigma_{u,k}^2$. Aclararlo en cada pie de figura.
+  \item Figuras que produce \texttt{pipeline.py}: \texttt{comparison\_grid.png} (los doce estados), \texttt{z.png} (FD reportada) y \texttt{y\_m1\_h.png} (FHD), con los datos, la media y la banda. Los estados se grafican en unidades originales (multiplicados por $c$).
+  \item La predicción se evalúa en toda la malla de datos, incluido el \qty{20}{\percent} de puntos no usados en el entrenamiento (partición aleatoria), que sirve como conjunto de prueba.
+\end{itemize}}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item En la mejor corrida, $Y_{-1}^{[h]}$ sigue la forma general del brote con un ``hombro'' suave entre las semanas 40 y 45, sin seguir el zigzag semanal; la banda es angosta.
+  \item $Z$ es suave porque $f_{12}$ (con $\sigma = \num{2e-5}$) lo obliga a seguir $p\,(I_1 + I_2 + Y_{-1}^{[c]})$.
+  \item Contraste: en la corrida de \num{10000} muestras, $Y_{-1}^{[h]}$ desarrolló dos picos y una banda ancha entre las semanas 41 y 44 (sobreajuste; sección~\ref{sec:entrenamiento}). Decidir si se muestra como figura.
+\end{itemize}}
 
 \subsection{Estimación de parámetros y de \texorpdfstring{$\Rcero$}{R0}}
 \guia{Figura con las bandas creíbles de $\beta_H(t)$, $\beta_M(t)$ y su producto, como la de $\beta(t)$ en la figura~7 de~\cite{zou2024neuraluq}, junto a las estimaciones constantes del manuscrito.
@@ -17,6 +35,21 @@ Figura con $\mathcal{R}_0(t)$ y $\mathcal{R}_e(t)$ y la semana en que $\mathcal{
 Tabla de las posteriores de $\theta$ y $p$ (media $\pm$ desviación estándar e intervalo creíble) para cada modelo.
 Correlación posterior entre las redes de $\beta_H$ y $\beta_M$ (identificabilidad).
 ¿Coinciden los cambios de $\beta(t)$ con eventos conocidos (lluvias, campañas de control)?}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Con la formulación actual no hay $\theta$ ni $p$ constantes: $p$ es fijo y $\theta(t)$ es una de las cinco funciones inferidas. La figura de parámetros debe incluir $\beta_H(t)$, $\beta_M(t)$, $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$, cada una con su valor de referencia (\texttt{\{nombre\}.png} y \texttt{functions\_summary.csv}).
+  \item $\mathcal{R}_0(t)$~\eqref{eq:R0t}: se calcula en \texttt{r\_zero.py} para cada muestra y cada instante de \texttt{t\_functions} (uno de cada \num{100} puntos de prueba, \texttt{function\_stride}); también se guardan $R_{0c}(t)$ y $R_{0h}(t)$. La figura \texttt{R\_0.png} muestra la media, la banda $\pm 2$ desviaciones, el valor con los parámetros de referencia y el promedio temporal de la media (\num{1.592} en la mejor corrida). Aclarar que ese promedio es solo un resumen y no el $\mathcal{R}_0$ del brote~\cite{bacaer2007approximation}.
+  \item $\mathcal{R}_e(t)$ todavía no se calcula en geo\_stego\_py. Para obtenerlo, en \texttt{basic\_reproduction\_number} se sustituyen $N_S$, $N_{S_{-1}}$ y $N_M^{\ast}$ por las muestras de $S(t)$, $S_{-1}(t)$ y $M_s(t)$. Decidir si se agrega.
+  \item Sugerencia de la guía original de la sección~\ref{subsec:bpinn}: contrastar $\mathcal{R}_e(t)$ con el $R_t$ estimado solo de la incidencia con EpiEstim~\cite{cori2013new}, que no depende del modelo mecanístico; si ambos cruzan \num{1} en semanas cercanas, es un argumento a favor del modelo. Requiere calcular primero $\mathcal{R}_e(t)$.
+  \item Interpretación de las variaciones: además de comparar $\beta_H(t)$ y $\beta_M(t)$ con eventos conocidos, discutir con cautela las de $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$ (cambios en la duración de la infección o en la proporción de casos graves); una variación también puede compensar errores del modelo o de los datos, y no solo reflejar un cambio real (sección~\ref{subsec:bpinn}, identificabilidad).
+  \item Identificabilidad: calcular las correlaciones posteriores entre las salidas de las redes, en particular $\beta_H$--$\beta_M$ y $\beta_H$--$\alpha_c$, y reportar también el producto $\beta_H(t)\beta_M(t)$.
+\end{itemize}}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Mejor corrida (job 2281742, \texttt{functions\_summary.csv}, media temporal de la media posterior y valor de referencia): $\beta_H$ \num{0.0485} (\num{0.0483}), $\beta_M$ \num{0.0406} (\num{0.0407}), $\alpha_c$ \num{1.789} (\num{1.726}), $\alpha_h$ \num{0.767} (\num{1.653}), $\theta$ \num{0.0200} (\num{0.0378}), $\mathcal{R}_0$ \num{1.592} (\num{1.616}).
+  \item $\theta$ y $\alpha_h$ quedan lejos de su referencia pero su cociente $\theta/(\alpha_h + \mu_H)$ no: \num{0.0251} frente a \num{0.0228}. Sus medias temporales por muestra tienen correlación \num{0.71}; la de $\beta_H$ y $\beta_M$ es \num{0.19}.
+  \item Las bandas de $\theta$ y $\alpha_h$ incluyen el desplazamiento de la cadena a lo largo de esa cresta (sección~\ref{sec:entrenamiento}), así que su ancho no es solo incertidumbre posterior.
+\end{itemize}}
 
 \subsection{Pronóstico}
 \guia{Desempeño al entrenar con datos hasta distintas semanas (antes del pico, en el pico y después).

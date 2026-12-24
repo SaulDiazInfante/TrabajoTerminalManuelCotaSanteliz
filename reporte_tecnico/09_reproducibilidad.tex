@@ -6,3 +6,9 @@
 Repositorio (\ttrepositorio), cómo crear el entorno (versiones de Python, TensorFlow y NeuralUQ) y qué comando genera cada figura y tabla.
 Licencias: la del código propio; la de NeuralUQ, que \emph{no declara licencia} en su repositorio (consultarlo con los autores o solo enlazarlo); las condiciones de uso de los datos de salud; y la de la plantilla (CC BY 4.0, Olivia Gutú).
 Difusión: presentaciones, carteles y un posible artículo derivado.}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Comando de la mejor corrida: \texttt{geo-stego-py --data data/combined\_cols.csv --state-noise z=0.3 Y\_m1\_h=0.3 --pde-sigma f12=2e-5 --infer theta alpha\_c alpha\_h --train-sampling random --seed 1234 --num-burnin 1000 --num-samples 4000}, en Slurm con \texttt{--cpus-per-task=8} y \texttt{--mem=32G}.
+  \item Cada corrida guarda \texttt{run.log} (comando, equipo, versiones, configuración completa y tiempos), \texttt{predictions.npz} (permite rehacer figuras y métricas sin repetir HMC), la salida de Slurm y el resultado de \texttt{sacct}.
+  \item La semilla no garantiza resultados idénticos con varios hilos de TensorFlow (sección~\ref{sec:entrenamiento}).
+\end{itemize}}

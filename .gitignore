@@ -22,3 +22,6 @@
 
 # Carpeta de salida, si se configura LaTeX Workshop para usarla
 build/
+
+# Notas privadas de traspaso entre sesiones de trabajo con Claude
+NEXT_SESSION_PROMPT.md

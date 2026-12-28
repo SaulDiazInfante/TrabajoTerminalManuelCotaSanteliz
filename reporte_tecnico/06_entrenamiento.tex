@@ -10,12 +10,41 @@ Debe permitir que otra persona repita cada corrida: hiperparámetros, semillas y
 \guia{Idea de HMC~\cite{neal2011hmc}: dinámica hamiltoniana, integrador \emph{leapfrog} y aceptación de Metropolis.
 Por qué es la referencia de cuantificación de incertidumbre en B-PINNs~\cite{yang2021bpinns,psaros2023uqreview} y su costo frente a una PINN determinista (tabla~5 de~\cite{zou2024neuraluq}).}
 
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item El muestreador es \texttt{SimpleStepSizeAdaptation} de TensorFlow Probability sobre \texttt{HamiltonianMonteCarlo} (\texttt{inferences/mcmc.py} de NeuralUQ): un solo paso para todos los parámetros, adaptado durante el primer \qty{80}{\percent} del \emph{burn-in} hacia la tasa de aceptación objetivo por defecto de esa clase (\num{0.75}, \textbf{verificar} en la documentación de TFP).
+  \item El paso inicial es \num{e-4} y cada propuesta usa \num{50} pasos \emph{leapfrog}; el paso adaptado no se registra en \texttt{run.log}.
+\end{itemize}}
+
 \subsection{Diagnósticos de convergencia}
 \guia{Tasa de aceptación (meta cercana a \num{0.6}, como en NeuralUQ), \emph{burn-in}, trazas, varias cadenas con semillas distintas, $\widehat{R}$ y tamaño de muestra efectivo.
 Qué se hace si la cadena no mezcla: ajustar el paso, reparametrizar o inicializar desde la PINN determinista.}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Cuántas muestras bastan: no hay una regla fija de \num{10000}. Lo que importa es la convergencia y el error Monte Carlo frente a la desviación estándar posterior~\cite{geyer2011introduction,gelman2011inference}.
+  \item Gelman y Shirley~\cite{gelman2011inference}: tres o más cadenas, descartar la primera mitad (p.~163), detenerse cuando el error Monte Carlo es pequeño frente a la incertidumbre posterior (p.~166), \num{100} muestras independientes bastan para intervalos de cobertura aproximada del \qty{95}{\percent} (p.~167), $\widehat{R} < \num{1.1}$ (p.~170), y en su ejemplo \num{900} muestras con tamaño efectivo de \num{169} son suficientes (p.~172).
+  \item Geyer~\cite{geyer2011introduction}: con autocorrelación alta, incluso $n = 10^4$ deja un error Monte Carlo de \qty{14}{\percent} de la desviación estándar (p.~11); una cadena puede parecer convergida y luego encontrar otra región (pseudo-convergencia, pp.~18--19), y solo las corridas largas lo revelan (p.~21).
+  \item Diagnóstico usado hasta ahora: la traza del MSE de los datos y del residuo por muestra (\texttt{mse\_by\_sample.png}) y las medias por bloques de \num{500} muestras de las funciones guardadas en \texttt{predictions.npz}. No se calculan todavía $\widehat{R}$ ni el tamaño de muestra efectivo, y la mejor corrida es una sola cadena.
+  \item Mejor corrida (job 2281742, \num{4000} muestras, aceptación \num{0.452}): no es del todo estacionaria. Por bloques de \num{500} muestras, el MSE de los datos baja de \num{0.00490} a \num{0.00473}, $\theta$ sube de \num{0.010} a \num{0.034} y $\alpha_h$ de \num{0.47} a \num{0.99} (correlación \num{0.71} entre sus medias temporales), y el promedio de $\mathcal{R}_0$ baja de \num{1.63} a \num{1.54}.
+  \item El desplazamiento de $\theta$ y $\alpha_h$ ocurre sobre la cresta de su cociente identificable $\theta/(\alpha_h + \mu_H)$: su media es \num{0.0251} (\num{0.0228} con los valores de referencia).
+  \item Corrida de \num{10000} muestras con la misma configuración (job 2274398, aceptación \num{0.354}, \qty{65}{\percent} de muestras repetidas por rechazo): cerca de la muestra \num{5300} el MSE cae de golpe y la cadena pasa a $\theta \approx \num{0.008}$ y $\alpha_h \approx \num{0.4}$, con $Y_{-1}^{[h]}$ siguiendo el zigzag semanal de los datos (dos picos). Su media mezcla los dos regímenes, así que no se usa; es un ejemplo de pseudo-convergencia en el sentido de Geyer.
+  \item \emph{Burn-in} corto: con la partición aleatoria, \num{300} o \num{600} pasos de \emph{burn-in} dejan la cadena sin converger ($\beta_H \approx \num{0.001}$, $\mathcal{R}_0 \approx \num{0.27}$, aceptación cercana a \num{0.96} y MSE todavía bajando); con \num{1000} sí converge.
+  \item La tasa de aceptación varía entre corridas idénticas (por ejemplo \num{0.19} frente a \num{0.425} en local), y TensorFlow con varios hilos no es determinista: la misma semilla dio \num{0.354} con \num{10000} muestras y \num{0.452} con \num{4000}.
+  \item Pendiente: varias cadenas con semillas distintas, $\widehat{R}$ y tamaño de muestra efectivo de las funciones inferidas.
+\end{itemize}}
 
 \subsection{Validación con datos sintéticos}
 \guia{Simular cada modelo con parámetros conocidos, añadir ruido y comprobar que HMC los recupera dentro de sus intervalos creíbles: es la prueba de identificabilidad práctica.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Con los datos sintéticos se observan las doce componentes de $\mathbf{u}$ ($\mathbf{H} = \mathbf{I}_{12}$); no hay estados latentes.
+  \item En la mejor corrida (job 2281742) también se observan las doce componentes, pero con datos combinados: $Z$ y $Y_{-1}^{[h]}$ son los casos reales y los otros diez estados son sintéticos (sección~\ref{sec:datos}).
+\end{itemize}}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Los datos sintéticos (\texttt{synthetic\_cols.csv}) son una solución del modelo con parámetros \emph{constantes} (búsqueda estocástica del manuscrito base). Por eso la validación posible es comprobar que las cinco funciones inferidas se quedan cerca de esas constantes; recuperar parámetros variables conocidos requeriría generar datos sintéticos con funciones del tiempo. \textbf{Verificar} los valores de esas constantes.
+  \item En los datos combinados, los estados de mosquitos y de recuperados son sintéticos: son los que separan $\beta_H$ de $\beta_M$ y las tasas de transmisión de las de recuperación (riesgos (i) y (ii) de la sección~\ref{subsec:bpinn}).
+\end{itemize}}
 
 \subsection{Diseño de experimentos}
 \guia{Tabla de experimentos (ID, modelo, datos, objetivo):
@@ -28,7 +57,36 @@ E5 pronóstico (entrenar hasta la semana $k$);
 E6 comparación con las líneas de base;
 E7 ablación: tasas constantes (como en el manuscrito base) frente a $\beta_H(t)$ y $\beta_M(t)$, y frente a la modulación común $\kappa(t)$.
 En E1 y E3, los datos sintéticos se generan con tasas variables conocidas (por ejemplo, una onda estacional) para comprobar si HMC las recupera.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item $\beta_H(t)$ y $\beta_M(t)$ se infieren siempre; $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$ son opcionales (si no se infieren, quedan fijos en su valor del Apéndice~B). En los resultados reportados se infieren los cinco.
+\end{itemize}}
+
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item Corridas del clúster con la configuración elegida (datos combinados, partición aleatoria, semilla 1234, \emph{burn-in} de \num{1000}): job 2266649 (\num{200} muestras, aceptación \num{0.765}); job 2274398 (\num{10000} muestras, no estacionaria, descartada); job 2281742 (\num{4000} muestras, aceptación \num{0.452}, la mejor corrida). Hacer una tabla con ID, muestras, aceptación, $\mathcal{R}_0$ promedio y MSE.
+  \item Opción \texttt{--weekly-states z Y\_m1\_h}: la verosimilitud de $Z$ y $Y_{-1}^{[h]}$ se evalúa solo en sus puntos semanales observados ($t = w + 0.5$, 23 de 26 semanas con la semilla 1234), no en los \num{10000} puntos interpolados. Está implementada pero no se usa en la mejor corrida ni se ha probado en una corrida larga; con ella cada semana real pesa unas \num{385} veces menos y $Z$ y $Y_{-1}^{[h]}$ quedan determinados casi solo por la EDO. Decidir si entra como experimento.
+\end{itemize}}
 
 \subsection{Hiperparámetros}
 \guia{Arquitectura de la red de estados y de las redes de $\beta$, prioris (en particular $\sigma_{\varphi}$), valores de referencia $\bar\beta_H$ y $\bar\beta_M$, $\sigma$ de las verosimilitudes, número de puntos de colocación, y paso, pasos \emph{leapfrog}, \emph{burn-in} y número de muestras de HMC.
 Tiempo de cómputo y equipo.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Constante de escala de los estados: $c = 10^{5}$.
+  \item Arquitecturas: red de estados $[1, 20, 20, 12]$ y una red $[1, 20, 1]$ por parámetro inferido, todas con activación $\tanh$.
+  \item Entrada de las redes: $\tau = a\,(t - t_0)$ con $t_0 = 40$ y $a = 1/13$, que lleva las semanas 27 a 53 al intervalo $[-1, 1]$.
+  \item Puntos de colocación: el residuo se evalúa en los mismos instantes que los datos de entrenamiento, $N_f = N_u = \num{10000}$.
+  \item Por qué $N_u = N_f = \num{10000}$ y no la malla completa: la verosimilitud de NeuralUQ suma sobre todos los puntos (sin promediar), así que con los \num{224000} puntos del rango de entrenamiento la posterior queda tan concentrada que, con el paso y los pasos \emph{leapfrog} de HMC usados, se rechaza toda propuesta (aceptación de \num{0}) y la cadena no sale de su punto inicial. El paso y los pasos \emph{leapfrog} se tomaron del ejemplo SIRD, que usa unos \num{200} puntos.
+  \item Prioris~\eqref{eq:priori-funciones}: $\sigma_{\vartheta} = \num{0.5}$ (como en el ejemplo SIRD) y $\sigma_{\varphi} = \num{1}$. Todos los pesos y sesgos empiezan en cero, así que la cadena de HMC empieza con cada parámetro inferido igual a su valor de referencia y cada estado igual a su media.
+  \item Ruido relativo de los datos en~\eqref{eq:sigma-u}: $\varepsilon_k = \num{0.1}$ para todos los estados, salvo $\varepsilon_Z = \varepsilon_{Y_{-1}^{[h]}} = \num{0.3}$ con los datos combinados. Con \num{0.1}, las predicciones de $Z$ y $Y_{-1}^{[h]}$ seguían cada oscilación semanal de los datos reales; los conteos reales se dispersan entre \num{0.23} y \num{0.27} de su desviación estándar alrededor de un promedio móvil de 3 semanas, y entre \num{0.32} y \num{0.37} alrededor del ajuste sintético.
+  \item Desviaciones de la física $\boldsymbol{\sigma}_f$: \num{0.02} para todas las ecuaciones, salvo $f_{10}$ ($Y_{-1}^{[h]}$), con \num{5e-4} porque sus términos son mucho menores que \num{0.02} y es la evidencia más directa sobre $\theta$; y $f_{12}$ ($Z$), con \num{2e-5} en la mejor corrida, porque en unidades escaladas esa ecuación es del orden de \num{e-4}, y con \num{0.02} $Z$ quedaba libre de seguir sus datos sin respetar $Z = p\,(I_1 + I_2 + Y_{-1}^{[c]})$. Ajustar todas las ecuaciones, o también $f_9$, llevó los parámetros a valores degenerados.
+  \item Valores de referencia de~\eqref{eq:beta-t} y~\eqref{eq:reparam} (también son el punto inicial de la cadena de HMC): $\bar\beta_H = \num{0.95}$, $\bar\beta_M = \num{0.01503}$, $\bar\alpha_c = \bar\alpha_h = \num{1.1655}$ (punto medio del rango de la literatura, $[\num{0.581}, \num{1.75}]$) y $\bar\theta = \num{0.05}$. \textbf{Verificar} de dónde salen $\bar\beta_H$ y $\bar\beta_M$ ($\bar\beta_H = \num{0.95}$ coincide con el valor dudoso de la tabla del manuscrito; ver la sección~\ref{sec:modelo}).
+\end{itemize}}
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\begin{itemize}
+  \item HMC de la mejor corrida (job 2281742): paso inicial \num{e-4}, \num{50} pasos \emph{leapfrog}, \num{1000} pasos de \emph{burn-in}, \num{4000} muestras, semilla 1234 (también fija la partición aleatoria).
+  \item Equipo: nodo \texttt{amdcpu-hpc-17} del clúster, 8 CPU, sin GPU; Python 3.12.3, TensorFlow 2.21.0, NumPy 2.5.5 (\texttt{run.log}).
+  \item Tiempo: \qty{2972}{\second} de HMC para \num{5000} pasos (\qty{0.59}{\second} por paso, frente a \qty{1.2}{\second} con 1 CPU) y \qty{53.7}{\minute} en total; memoria máxima \qty{9.4}{\giga\byte} (\texttt{sacct}: \num{9757736}~K).
+  \item La memoria no crece con el número de muestras porque las predicciones se procesan en bloques de \num{200} muestras (\texttt{sample\_chunk\_size}).
+\end{itemize}}

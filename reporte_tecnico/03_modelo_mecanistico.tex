@@ -15,17 +15,40 @@ Diagrama de compartimentos (TikZ) que distinga qué partes pertenecen solo al mo
 Sistema de EDO, fuerzas de infección y su $\Rcero$ en forma cerrada.
 Justificar por qué es razonable para un brote de un año.
 Revisar las erratas del manuscrito: en $\dot M_1$ aparece $-\mu_M M_s$ en lugar de $-\mu_M M_1$, y $B_{M_1}$ está definido dos veces.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn} (párrafo \emph{Caso del modelo simplificado}, eliminado):
+\begin{itemize}
+  \item En nuestros resultados no se usa el modelo simplificado, y la versión de 2026 del manuscrito base ya no lo incluye; solo aparece en \texttt{simplifiedModel.tex} de las fuentes de 2020. Decidir con el asesor si esta subsección se conserva (por ejemplo, solo como motivación) o se elimina, junto con los experimentos E1 y E2 y la comparación entre modelos del objetivo~(iv).
+  \item Si se conserva: la formulación B-PINN se aplicaría tomando $\mu_H = 0$ en $\mathbf{f}$ (desaparecen $\mu_H N_S$ y $\mu_H N_{S_{-1}}$) y quitando $N_S$, $N_{S_{-1}}$ y $\mu_H$ de $\boldsymbol{\eta}$; su $\Rcero$ es el límite $\mu_H \to 0$ del completo (Apéndice~A).
+  \item Erratas adicionales de \texttt{simplifiedModel.tex}: la fuerza de infección de $M_2$ incluye solo $Y_{-1}^{[h]}$, mientras que en el completo incluye $Y_{-1}^{[c]} + Y_{-1}^{[h]}$.
+\end{itemize}}
 
 \subsection{Modelo completo de dos cepas}
 \guia{De \texttt{twoStrainsModel.tex}: dinámica demográfica humana ($\mu_H$, $N_S$, $N_{S_{-1}}$), incidencias acumuladas $C^{[c]}$ y $C^{[h]}$, y $R_{0c}$, $R_{0h}$ y $\Rcero$.
 Señalar qué términos agrega respecto al simplificado.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Población humana total: $N_H = N_S + N_{S_{-1}}$, con $N_S = \Lambda_S / \mu_H$ y $N_{S_{-1}} = \Lambda_{S_{-1}} / \mu_H$; con los valores del Apéndice~B, unos \num{37410} habitantes.
+  \item Conservación: al sumar las ecuaciones humanas se obtiene $\dot N = \mu_H N_H - \mu_H N$ para $N = S + I_1 + I_2 + R_S + S_{-1} + Y_{-1}^{[c]} + Y_{-1}^{[h]} + R_{S_{-1}}$; como la población inicial está en equilibrio, $N(t) = N_H$ para todo $t$.
+  \item Se usa la versión del sistema con las dos clases de recuperados por separado, $R_S$ y $R_{S_{-1}}$, no la reducida con una sola clase $R$.
+  \item Población de mosquitos: al sumar las ecuaciones de los mosquitos se obtiene $\dot N_M = \Lambda_M - \mu_M N_M$ para $N_M = M_s + M_1 + M_2$. Con los valores del Apéndice~B, $N_M^{\ast} = \Lambda_M / \mu_M \approx \num{137767}$, y en los datos $N_M(0) = N_M^{\ast}$, así que la población de mosquitos empieza en equilibrio y es constante.
+  \item \textbf{Verificar} con el asesor: con los valores de la tabla del manuscrito, $N_M^{\ast} \approx \num{60500}$, mientras que $M_S(0) = \num{120000}$; con ellos la población de mosquitos no empezaría en equilibrio. Aclarar qué valores se reportan en el Apéndice~B.
+\end{itemize}}
 
 \subsection{Modelo de observación}
 \guia{Cómo se relacionan los estados con los casos reportados: incidencia acumulada, fracción reportada $p$ y verosimilitud de Poisson (manuscrito) frente a la aproximación gaussiana (la que admite NeuralUQ).
 Esta decisión afecta las secciones~\ref{sec:linea-base} y~\ref{sec:modelo-propuesto}.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item Observable de los casos clásicos reportados: $\dot Z = p\,\bigl(\dot I_1 + \dot I_2 + \dot Y_{-1}^{[c]}\bigr)$ con $Z(0) = p\,\bigl(I_1 + I_2 + Y_{-1}^{[c]}\bigr)(0)$, de modo que $Z = p\,\bigl(I_1 + I_2 + Y_{-1}^{[c]}\bigr)$ es la prevalencia reportada, no la incidencia acumulada.
+\end{itemize}}
 
 \subsection{Parámetros e identificabilidad}
 \guia{Qué parámetros se fijan con la literatura (tabla completa en el Apéndice~B) y cuáles se infieren en cada modelo: $\beta_H(t)$ y $\beta_M(t)$ como funciones del tiempo, y $\theta$ y $p$ como constantes.
 Justificarlo con los perfiles de verosimilitud del manuscrito base y con Kharazmi et al.~\cite{kharazmi2021identifiability}, que estudian precisamente parámetros variables en el tiempo en modelos epidemiológicos.
 Explicar que con datos solo de humanos se identifica sobre todo el producto $\beta_H\beta_M$, y que el modelo de tasas constantes del manuscrito es un caso particular.
 \textbf{Verificar}: en el manuscrito, $\beta_H = \num{0.95}$ en la tabla de valores contra el rango $(0, \num{0.05}]$ en la de parámetros.}
+\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\begin{itemize}
+  \item En nuestros resultados se infieren cinco parámetros, todos como funciones del tiempo: $\beta_H(t)$, $\beta_M(t)$, $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$. Ninguno se infiere como constante.
+  \item Se fijan con los valores del Apéndice~B: $b$, $\mu_M$, $\Lambda_M$, $\sigma$, $p$, $\mu_H$, $\Lambda_S$ y $\Lambda_{S_{-1}}$ (de estos dos últimos salen $N_S$ y $N_{S_{-1}}$).
+\end{itemize}}

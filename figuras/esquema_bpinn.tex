@@ -8,29 +8,29 @@
   flecha/.style={-stealth, thick}
 ]
 %% Fila 1: red de estados y datos
-\node[caja, text width=1.2cm] (t) at (0,0) {$t$\\{\scriptsize semanas}};
-\node[caja] (red) at (3.15,0) {Red BNN\\ $\mathcal{N}_{\boldsymbol{\vartheta}}(a\,t)$\\ + softplus};
-\node[caja] (u) at (6.3,0) {Estados\\ $\mathbf{u}_{\boldsymbol{\vartheta}}(t) \in \mathbb{R}^{10}$};
-\node[caja] (obs) at (9.45,0) {Observados\\ $(Z^{[c]}, CI^{[h]})$};
-\node[veros] (ld) at (12.6,0) {Verosimilitud de datos, $\sigma_u$};
+\node[caja, text width=1.6cm] (t) at (0,0) {$t$\\{\scriptsize $\tau = a(t - t_0)$}};
+\node[caja, text width=2.6cm] (red) at (3.15,0) {BNN $\mathcal{N}_{\boldsymbol{\vartheta}}(\tau)$\\ + softplus escalada};
+\node[caja] (u) at (6.3,0) {Estados\\ $\mathbf{u}_{\boldsymbol{\vartheta}}(t) \in \mathbb{R}^{12}$};
+\node[caja] (obs) at (9.45,0) {Observados\\ $\mathbf{H}\mathbf{u}_{\boldsymbol{\vartheta}}(t)$};
+\node[veros] (ld) at (12.6,0) {Verosimilitud de datos, $\boldsymbol{\sigma}_u$};
 %% Fila 2: parámetros y física
-\node[caja] (lt) at (0,-2.4) {Constantes\\ $\theta$, $p$};
-\node[caja] (lam) at (3.15,-2.4) {BNN $[1,20,1]$\\ $\beta_H(t)$, $\beta_M(t)$};
-\node[caja] (res) at (6.3,-2.4) {Residuo\\ $\dot{\mathbf{u}}_{\boldsymbol{\vartheta}} - \mathbf{f}(\mathbf{u}_{\boldsymbol{\vartheta}}; \boldsymbol{\beta}, \boldsymbol{\lambda})$};
-\node[veros] (lf) at (12.6,-2.4) {Verosimilitud física, $\sigma_f$};
+\node[caja, text width=1.6cm] (eta) at (0,-2.6) {Fijos $\boldsymbol{\eta}$\\ {\scriptsize Apéndice~B}};
+\node[caja, text width=2.8cm] (lam) at (3.15,-2.6) {5 BNN $[1,20,1]$\\ $\beta_H, \beta_M, \alpha_c, \alpha_h$ (softplus)\\ $\theta$ (sigmoide)};
+\node[caja, text width=3.4cm] (res) at (6.9,-2.6) {Residuo $\mathbf{r}_{\boldsymbol{\Theta}}(t) \in \mathbb{R}^{13}$\\ {\scriptsize 11 EDO, $r_Z$ y $r_N$}};
+\node[veros] (lf) at (12.6,-2.6) {Verosimilitud física, $\boldsymbol{\sigma}_f$};
 %% Fila 3: inferencia
-\node[caja, text width=3cm] (pri) at (1.6,-4.8) {Prioris\\ $p(\boldsymbol{\vartheta})$, $p(\boldsymbol{\varphi})$, $p(\widetilde{\boldsymbol{\lambda}})$};
-\node[caja, text width=3.4cm] (post) at (7.4,-4.8) {Posterior\\ $p(\boldsymbol{\Theta} \mid \mathcal{D})$};
-\node[caja] (hmc) at (7.4,-6.9) {HMC\\ $M$ muestras};
-\node[caja, text width=3.6cm] (pred) at (12.1,-6.9) {$\bar{\mathbf{u}} \pm 2\bar{\sigma}$, pronóstico,\\ $\beta_H\beta_M(t)$, $\mathcal{R}_0(t)$, $\mathcal{R}_e(t)$};
+\node[caja, text width=3cm] (pri) at (1.6,-5) {Prioris\\ $p(\boldsymbol{\vartheta})$, $p(\boldsymbol{\varphi}_j)$};
+\node[caja, text width=3.4cm] (post) at (7.4,-5) {Posterior\\ $p(\boldsymbol{\Theta} \mid \mathcal{D})$};
+\node[caja] (hmc) at (7.4,-7.1) {HMC\\ $M$ muestras};
+\node[caja, text width=3.6cm] (pred) at (12.1,-7.1) {$\bar{\mathbf{u}} \pm 2\bar{\boldsymbol{\sigma}}_e$,\\ $\mathbf{g}(t)$, $\mathcal{R}_0(t)$};
 %% Flechas
 \draw[flecha] (t) -- (red);
 \draw[flecha] (red) -- (u);
 \draw[flecha] (u) -- node[above, font=\scriptsize]{$\mathbf{H}$} (obs);
 \draw[flecha] (obs) -- node[above, font=\scriptsize]{$\mathbf{y}_i$} (ld);
-\draw[flecha] (lt.south) -- ++(0,-0.45) -| (res.south);
-\draw[flecha] (lam) -- (res);
-\draw[flecha] (u) -- node[right, font=\scriptsize, align=left]{dif.\\ autom.} (res);
+\draw[flecha] (eta.south) -- ++(0,-0.75) -| (res.south);
+\draw[flecha] (lam) -- node[above, font=\scriptsize]{$\mathbf{g}(t)$} (res);
+\draw[flecha] (u.south) -- node[right, font=\scriptsize, align=left]{dif.\ autom.} (u.south |- res.north);
 \draw[flecha] (res) -- node[above, font=\scriptsize]{en los puntos $t_j$} (lf);
 \draw[flecha] (pri) -- (post);
 \draw[flecha] (lf.south) |- ([yshift=-6pt]post.east);
@@ -39,7 +39,7 @@
 \draw[flecha] (hmc) -- (pred);
 \end{tikzpicture}
 \caption{Esquema de la B-PINN (adaptado de la figura~2 de~\cite{zou2024neuraluq}).
-Una red aproxima los estados; las tasas $\beta_H(t)$ y $\beta_M(t)$ (dos redes bayesianas pequeñas) y las constantes $\theta$, $p$ entran solo en el residuo, y los parámetros fijos $\boldsymbol{\eta}$ se toman del Apéndice~B.
+Una red aproxima los doce estados; los cinco parámetros inferidos, $\mathbf{g}(t) = (\beta_H, \beta_M, \alpha_c, \alpha_h, \theta)(t)$, son salidas de cinco redes bayesianas pequeñas con la misma entrada $\tau$ y entran solo en el residuo, junto con los parámetros fijos $\boldsymbol{\eta}$.
 Las dos verosimilitudes y las prioris definen la posterior~\eqref{eq:posterior}, que se muestrea con HMC.}
 \label{fig:esquema-bpinn}
 \end{figure}

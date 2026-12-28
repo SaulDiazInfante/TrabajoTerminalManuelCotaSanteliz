@@ -7,7 +7,7 @@
 Siguiendo a Yang et al.~\cite{yang2021bpinns} y Zou et al.~\cite{zou2024neuraluq}, el problema inverso se plantea en un marco bayesiano.
 Los estados del modelo y sus parámetros desconocidos se representan con sustitutos (\emph{procesos}, en la terminología de NeuralUQ) cuyos parámetros son variables aleatorias.
 La formulación se aplica al modelo completo de dos cepas de la sección~\ref{sec:modelo}.
-A diferencia del manuscrito base, en el que todos los parámetros son constantes, aquí se infieren cinco parámetros como \emph{funciones del tiempo}: las tasas de transmisión $\beta_H$ y $\beta_M$, las tasas de recuperación $\alpha_c$ y $\alpha_h$, y la fracción $\theta$ de reinfecciones que desarrollan fiebre hemorrágica, igual que $\beta(t)$, $\gamma(t)$ y $\nu(t)$ en el ejemplo SIRD.
+A diferencia del modelo de la sección~\ref{sec:modelo}, en el que todos los parámetros son constantes, aquí se infieren cinco parámetros como \emph{funciones del tiempo}: las tasas de transmisión $\beta_H$ y $\beta_M$, las tasas de recuperación $\alpha_c$ y $\alpha_h$, y la fracción $\theta$ de reinfecciones que desarrollan fiebre hemorrágica, igual que $\beta(t)$, $\gamma(t)$ y $\nu(t)$ en el ejemplo SIRD.
 Los demás parámetros se fijan con los valores de la literatura.
 Así el modelo puede capturar cambios durante el brote, en la transmisión (estacionalidad del vector, lluvias, control vectorial), en la duración de la infección o en la proporción de casos graves, sin especificarlos de antemano.
 
@@ -31,6 +31,7 @@ Los estados se aproximan con una red totalmente conectada $\mathcal{N}_{\boldsym
   \label{eq:surrogate}
 \end{equation}
 donde $a > 0$ y $t_0$ llevan la ventana de tiempo de los datos al intervalo $[-1, 1]$, $\mathbf{m}$ y $\mathbf{s}$ son la media y la desviación estándar de cada componente en los datos de entrenamiento, y las operaciones se aplican componente a componente.
+Así, pesos de orden uno, los que favorece la priori, bastan para que las activaciones $\tanh$ de la red se curven dentro de la ventana.
 La función $\operatorname{softplus}(z) = \log(1 + e^{z})$ garantiza la positividad de las poblaciones, como en el ejemplo SIRD.
 El reescalamiento por componente es una adaptación: con la salida softplus directa, todas las componentes empezarían en $\operatorname{softplus}(0) = \log 2$ sin importar su escala, y las más pequeñas casi no influirían en la verosimilitud.
 Con~\eqref{eq:surrogate}, una salida nula de la red da $\mathbf{u}_{\boldsymbol{\vartheta}} = \mathbf{m}$, y cada componente varía en el orden de su propia desviación estándar.
@@ -151,7 +152,7 @@ Para los datos se usa
   \label{eq:sigma-u}
 \end{equation}
 donde $s_k$ es la desviación estándar de la componente $k$ en los datos de entrenamiento (la misma de~\eqref{eq:surrogate}) y $\varepsilon_k$ es un nivel de ruido relativo.
-El manuscrito base, en cambio, modela los casos reportados con una verosimilitud de Poisson (sección~\ref{sec:linea-base}); la gaussiana es la que admite NeuralUQ, y~\eqref{eq:sigma-u} no se deriva del ruido de conteo.
+Para conteos de casos sería más natural una verosimilitud de Poisson; la gaussiana es la que admite NeuralUQ, y~\eqref{eq:sigma-u} no se deriva del ruido de conteo.
 Además, \eqref{eq:lik-datos} supone que los errores de los $N_u$ puntos son independientes, aunque varios puntos pueden provenir del mismo conteo semanal; esto tiende a subestimar la incertidumbre y se discute en la sección~\ref{sec:conclusiones}.
 
 Al igual que en NeuralUQ, $\boldsymbol{\sigma}_u$ y $\boldsymbol{\sigma}_f$ son hiperparámetros fijos, no se infieren.
@@ -279,7 +280,7 @@ Las mismas fórmulas, aplicadas a las muestras $\mathbf{g}^{(m)}(t)$ de las sali
 
 \paragraph{Números reproductivos dependientes del tiempo.}
 El número reproductivo básico $\mathcal{R}_0$ es el número esperado de casos secundarios que produce un caso típico en una población totalmente susceptible~\cite{diekmann1990definition}.
-En modelos compartimentales autónomos se calcula como el radio espectral de la matriz de siguiente generación~\cite{vandendriessche2002reproduction}, y así lo obtiene el manuscrito base~\cite{diazinfante2026dengue} para el modelo de dos cepas, con el operador de siguiente generación de Feng y Velasco-Hernández~\cite{feng1997competitive}.
+En modelos compartimentales autónomos se calcula como el radio espectral de la matriz de siguiente generación~\cite{vandendriessche2002reproduction}, y así se obtiene para el modelo de dos cepas (Apéndice~A), con el operador de siguiente generación de Feng y Velasco-Hernández~\cite{feng1997competitive}.
 Con parámetros variables, el sistema deja de ser autónomo y esa definición ya no se aplica directamente.
 
 En la literatura hay tres maneras de extenderla.
@@ -291,7 +292,7 @@ Para el dengue se ha extendido con intervalos de generación que dependen de la 
 
 La tercera, que es la que se adopta aquí, evalúa la fórmula de $\mathcal{R}_0$ del modelo autónomo con los parámetros congelados en cada instante.
 Es la opción natural cuando los parámetros se infieren como funciones del tiempo, como en los trabajos que identifican parámetros variables con PINNs~\cite{kharazmi2021identifiability,millevoi2024pinn}.
-Así, con la fórmula~(3.5) del manuscrito base y los cinco parámetros inferidos evaluados en el instante $t$, se obtiene el número reproductivo básico instantáneo,
+Así, con la fórmula de $\mathcal{R}_0$ del modelo de dos cepas (sección~\ref{sec:modelo} y Apéndice~A) y los cinco parámetros inferidos evaluados en el instante $t$, se obtiene el número reproductivo básico instantáneo,
 \begin{equation}
   \begin{aligned}
     R_{0c}^2(t) 
@@ -333,10 +334,10 @@ donde $N_M^{\ast}$, $N_S$, $N_{S_{-1}}$ y $N_H = N_S + N_{S_{-1}}$ son las pobla
 El primer factor de cada producto cuenta los mosquitos que infecta un humano infectado durante su periodo infeccioso, y el segundo, los humanos que infecta un mosquito infectado (con fiebre clásica en $R_{0c}$ y hemorrágica en $R_{0h}$); la raíz cuadrada promedia las dos etapas del ciclo humano--mosquito--humano.
 Por eso $\mathcal{R}_0(t)$ crece con $\beta_H(t)$ y $\beta_M(t)$, decrece con $\alpha_c(t)$ y $\alpha_h(t)$, que acortan el periodo infeccioso, y $\theta(t)$ solo reparte las reinfecciones entre $R_{0c}$ y $R_{0h}$.
 Toda la variación temporal de~\eqref{eq:R0t} viene de los parámetros inferidos, y $\mathcal{R}_0(t)$ se calcula en cada muestra $\boldsymbol{\Theta}^{(m)}$, de modo que~\eqref{eq:prediccion} da su media y sus bandas creíbles.
-Con parámetros constantes, $\mathcal{R}_0(t)$ se reduce al $\mathcal{R}_0$ del manuscrito base, que queda como caso particular.
+Con parámetros constantes, $\mathcal{R}_0(t)$ se reduce al $\mathcal{R}_0$ del modelo autónomo, que queda como caso particular.
 Si en~\eqref{eq:R0t} se reemplazan $N_S$, $N_{S_{-1}}$ y $N_M^{\ast}$ por $S(t)$, $S_{-1}(t)$ y $M_s(t)$, se obtendría el número reproductivo efectivo $\mathcal{R}_e(t)$, cuyo cruce por el valor~\num{1} marcaría el inicio del descenso del brote.
 
-Esta definición tiene dos ventajas para este trabajo: se calcula directamente sobre las muestras posteriores de los parámetros inferidos, sin suponer un intervalo de generación, y conserva la interpretación mecanística del manuscrito base.
+Esta definición tiene dos ventajas para este trabajo: se calcula directamente sobre las muestras posteriores de los parámetros inferidos, sin suponer un intervalo de generación, y conserva la interpretación mecanística del modelo autónomo.
 Su limitación es de fondo.
 El modelo base es un sistema autónomo de ecuaciones diferenciales deterministas, y su $\mathcal{R}_0$ se deduce con la teoría de siguiente generación~\cite{vandendriessche2002reproduction}.
 Esa teoría garantiza que el equilibrio libre de enfermedad es localmente asintóticamente estable si $\mathcal{R}_0 < 1$ e inestable si $\mathcal{R}_0 > 1$, y el análisis de la variedad central en $\mathcal{R}_0 = 1$ permite clasificar la bifurcación (hacia adelante o hacia atrás) y la existencia de equilibrios endémicos por debajo del umbral.

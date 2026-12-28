@@ -11,3 +11,16 @@ Es la referencia de los valores puntuales.}
 \subsection{PINN determinista}
 \guia{La misma arquitectura que el modelo propuesto, entrenada por mínimos cuadrados (sin incertidumbre).
 Separa lo que aporta la PINN de lo que aporta la cuantificación de incertidumbre.}
+
+\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-25), opción \texttt{-{}-method pinn} (commit \texttt{2e5988a}):
+\begin{itemize}
+  \item Implementación: la misma red, las mismas verosimilitudes y los mismos datos que la mejor corrida (job 2281742), entrenados con Adam (\num{50000} iteraciones, tasa de aprendizaje \num{e-2}) en lugar de muestreados con HMC. Se reactivaron en la copia de NeuralUQ \texttt{Trainable}, \texttt{MSE}, \texttt{Optimizer} y \texttt{DEns} con un solo miembro.
+  \item La pérdida es la log-posterior negativa~\eqref{eq:neglogpost}: cada término de datos y de física es una pérdida \texttt{MSE} dividida entre su $\sigma$, y la priori es una penalización $L^2$ de los pesos. Diferencias con~\eqref{eq:neglogpost}: los sesgos no se penalizan y los pesos parten de valores aleatorios (Glorot) en lugar de cero. Por eso es el estimador MAP salvo por la priori de los sesgos.
+  \item Seis corridas (pesos iniciales con semillas \num{1234} y \numrange{1}{5}, partición fija con semilla \num{1234}), unos \qty{27}{\minute} cada una en \num{4} CPU. Todas llegan al mismo óptimo: pérdida final \numrange{3363}{3566}.
+  \item Ajusta mejor que la B-PINN: MSE de datos \numrange{0.00347}{0.00353} (entrenamiento) y \numrange{0.00356}{0.00361} (reservados), frente a \num{0.0048} y \num{0.00488}; MSE del residuo \numrange{1.6e-8}{3.7e-8}, frente a \num{6.1e-8}.
+  \item Recupera $\beta_H$ (\numrange{0.04825}{0.04879}), $\beta_M$ (\num{0.0406}) y $\alpha_c$ (\num{1.725}), muy cerca de la referencia (\num{0.0483}, \num{0.0407}, \num{1.726}), y el promedio de $\Rcero(t)$ (\numrange{1.615}{1.624}, referencia \num{1.616}; B-PINN \num{1.592}).
+  \item Pero $\theta$ cae a \num{2.4e-10} y $\alpha_h$ a \num{0.0017} en las seis corridas (B-PINN: \num{0.020} y \num{0.77}; referencia: \num{0.038} y \num{1.65}). La contribución de la fiebre hemorrágica, $R_{0h}$, queda en \num{2.3e-4}, frente a \num{0.100} de la B-PINN y \num{0.0995} de referencia: la PINN elimina la transmisión por casos hemorrágicos, y el $\Rcero$ total es correcto solo porque $R_{0c}$ (fiebre clásica) la absorbe.
+  \item Causa: sin reinfecciones que entren a $Y_{-1}^{[h]}$ ($\theta \approx 0$) y casi sin recuperación ($\alpha_h \approx 0$), $Y_{-1}^{[h]}$ sigue mejor sus datos semanales (MSE dividido entre la varianza de los datos: \num{1.5e-3} frente a \num{1.6e-2} de la B-PINN), y con $\sigma_f = \num{5e-4}$ su ecuación casi no penaliza ese cambio. El mínimo de la pérdida es un punto degenerado; la posterior, en cambio, tiene masa en valores con sentido epidemiológico (la media posterior de $\theta$ va de \num{0.008} a \num{0.054} en la ventana, con desviación estándar promedio \num{0.0098}).
+  \item Conclusión para el reporte: un mejor ajuste no implica mejores parámetros. Es el argumento principal a favor de la B-PINN; sus resultados irían también en la sección~\ref{sec:desempeno}.
+  \item Salidas (no versionadas): \texttt{results/pinn\_seed1234\_50000\_it\_lr1e-2\_local} y \texttt{results/pinn\_semillas/}.
+\end{itemize}}

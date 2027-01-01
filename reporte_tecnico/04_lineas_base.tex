@@ -2,25 +2,93 @@
 \section{Modelos de línea de base}
 \label{sec:linea-base}
 
-\guia{(2 págs.) Dos líneas de base: una epidemiológica y una de aprendizaje automático.}
+%%% BORRADOR v3 (2026-12-31). v3: guías depuradas; citas de Adam y Glorot verificadas leyendo la fuente (arXiv 1412.6980v9, Algoritmo 1; PMLR 9, sec. 4.2.1). v2: B-PINN de comparación = job 2309936 (configuración (6) de la sección 6, ocho cadenas). v1: job 2307610.
+\guia[Instrucción]{(2 págs.) Dos líneas de base: una epidemiológica y una de aprendizaje automático.}
 
-\subsection{Máxima verosimilitud con solución numérica de la EDO}
-\guia{El método del manuscrito base: solución numérica del sistema, verosimilitud de Poisson, optimización y perfiles de verosimilitud para $\beta_H$, $\beta_M$ y $\Rcero$ (\texttt{ProgramEstimation\_ODEpoissonModel.R} y figuras 3--13 del proyecto \emph{DengueProyect}).
-Es la referencia de los valores puntuales.}
+Se usan dos líneas de base, y a cada una le falta una de las componentes de la B-PINN.
+La primera es epidemiológica: el modelo de la sección~\ref{sec:modelo} con parámetros constantes, ajustado a los casos con la solución numérica de la EDO y sin redes neuronales.
+La segunda es de aprendizaje automático: la PINN de la sección~\ref{sec:modelo-propuesto} entrenada por optimización, sin cuantificación de incertidumbre.
+Compararlas con la B-PINN separa lo que aportan los parámetros variables en el tiempo y lo que aporta la inferencia bayesiana.
 
+%%% --------------------------------------------------------------------------
+\subsection{Ajuste con parámetros constantes}
+\label{subsec:linea-base-constantes}
+
+El modelo~\eqref{eq:modelo-mosquitos}--\eqref{eq:modelo-Z}, con todos sus parámetros constantes, se resuelve numéricamente de la semana 27 a la 53 (\texttt{odeint} de SciPy, en una malla de \num{280000} puntos).
+Los parámetros y las condiciones iniciales se eligen por búsqueda aleatoria: se proponen valores al azar en rangos que parten de la literatura (Apéndice~B), se resuelve la EDO con cada propuesta y se mide su distancia a los casos registrados en 2010.
+La distancia es la norma del supremo, entre las semanas 37 y 47, de la diferencia entre la media móvil de siete días de los casos diarios registrados y la de la solución: $Z$ para la FD y $Y_{-1}^{[h]}$ para la FHD.
+Una propuesta se acepta si las dos distancias quedan bajo sus umbrales, \num{33.3} casos diarios para la FD y \num{2.8} para la FHD.
+De \num{24000} propuestas se aceptaron dos, y un refinamiento local alrededor de la mejor dio el ajuste final, con distancias de \num{11.2} y \num{2.15} casos diarios.
+
+Sus parámetros son los valores del cuadro~\ref{tab:parametros}, con los que~\eqref{eq:R0} da $\Rcero = \num{1.616}$.
+Esta solución desempeña dos papeles en el resto del trabajo: es la referencia con la que se comparan las estimaciones, y da los diez estados no observados de los datos combinados que usa la B-PINN.
+Por eso la comparación con la B-PINN no es independiente: los parámetros que dependen sobre todo de los estados sintéticos deberían recuperar su valor de referencia.
+
+El ajuste reproduce la semana del pico de FD (la 42, como los datos) y retrasa una semana el de FHD (la 43, frente a la 42).
+Sin embargo, sobreestima los casos totales de las semanas 27 a 52 en un \qty{26}{\percent} para la FD y en un \qty{20}{\percent} para la FHD.
+Con parámetros constantes, la solución no puede caer tan rápido como los casos después de la semana 47: de la semana 46 a la 48, los casos de FD registrados bajan de 138 a 35 por semana, y los de la solución, de 192 a 111.
+Además, la búsqueda da un solo punto aceptable, sin medir cuánto podrían variar los parámetros con un ajuste igual de bueno.
+La B-PINN aborda las dos limitaciones: deja variar en el tiempo las tasas de transmisión y cuantifica la incertidumbre de todos los parámetros inferidos; la sección~\ref{subsec:comparacion} compara los dos ajustes.
+
+\guia[Pendiente]{Plan original de esta subsección: máxima verosimilitud con verosimilitud de Poisson y perfiles de verosimilitud para $\beta_H$, $\beta_M$ y $\Rcero$ (\texttt{ProgramEstimation\_ODEpoissonModel.R} del proyecto \emph{DengueProyect}). No se implementó; los valores de referencia vienen de la búsqueda aleatoria. Decidir con el asesor si basta esta línea de base o si se agrega la de máxima verosimilitud.}
+
+\guia[Respaldo]{\begin{itemize}
+\item Código: \texttt{stochastic\_search.py}, en la carpeta \texttt{python\_code/src/StochasticSearchPy} del repositorio \texttt{Two-Strains-Dengue-HMS-Model} (\texttt{sample\_model\_parameters}, \texttt{\_compute\_moving\_average\_fit\_error}, \texttt{evaluate\_search\_acceptance}), rama local \texttt{fix-duplicated-cases}. El ajuste final son los archivos \texttt{*\_20261210T061004.*} de la carpeta \texttt{artifacts/search\_refined/parameters}, copiado a \texttt{geo\_stego\_py} como \texttt{data/synthetic\_cols.csv}. El script del refinamiento local se perdió (estaba en un directorio temporal); solo quedan sus resultados. Si el texto debe describir el refinamiento, rehacerlo y guardarlo.
+\item Rangos de la propuesta: $b \in [\num{10.36}, \num{33.39}]$, $\mu_M \in [\num{0.252}, \num{0.763}]$, $\beta_H, \beta_M \in (0, \num{0.05}]$, $\alpha_c, \alpha_h \in [\num{0.581}, \num{1.75}]$, $\sigma \in (0, 5]$, $p \in [1/60, 1/30]$, $\theta \sim \mathrm{Beta}$ con media \num{0.05} y concentración 40; $\mu_H$ fijo; las tasas de entrada salen de $\Lambda = \mu N$; las condiciones iniciales también se proponen al azar. Vienen de la tabla 2 del manuscrito base; completar el Apéndice~B con sus fuentes primarias.
+\item Criterios de aceptación además de las distancias: $\Rcero > 1$ con la fórmula del código de la búsqueda (que da \num{1.70} para el ajuste final, no \num{1.616}; el \num{1.616} del texto es~\eqref{eq:R0}, calculado con \texttt{r\_zero.py} de \texttt{geo\_stego\_py}) y un pico de FD menor que \num{700}.
+\item Umbrales: los originales del código (300 y 25) divididos entre 9, porque la base de datos usada antes repetía cada caso 9 veces.
+\item Fuente de los totales y de las semanas 46 a 48: \texttt{geo\_stego\_py/data/unused/real\_cols.csv} (FD \num{2331} registrados frente a \num{2931} de la solución; FHD \num{392} frente a \num{471}).
+\end{itemize}}
+
+%%% --------------------------------------------------------------------------
 \subsection{PINN determinista}
-\guia{La misma arquitectura que el modelo propuesto, entrenada por mínimos cuadrados (sin incertidumbre).
-Separa lo que aporta la PINN de lo que aporta la cuantificación de incertidumbre.}
+\label{subsec:pinn-determinista}
 
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-25), opción \texttt{-{}-method pinn} (commit \texttt{2e5988a}):
-\begin{itemize}
-  \item Implementación: la misma red, las mismas verosimilitudes y los mismos datos que la mejor corrida (job 2281742), entrenados con Adam (\num{50000} iteraciones, tasa de aprendizaje \num{e-2}) en lugar de muestreados con HMC. Se reactivaron en la copia de NeuralUQ \texttt{Trainable}, \texttt{MSE}, \texttt{Optimizer} y \texttt{DEns} con un solo miembro.
-  \item La pérdida es la log-posterior negativa~\eqref{eq:neglogpost}: cada término de datos y de física es una pérdida \texttt{MSE} dividida entre su $\sigma$, y la priori es una penalización $L^2$ de los pesos. Diferencias con~\eqref{eq:neglogpost}: los sesgos no se penalizan y los pesos parten de valores aleatorios (Glorot) en lugar de cero. Por eso es el estimador MAP salvo por la priori de los sesgos.
-  \item Seis corridas (pesos iniciales con semillas \num{1234} y \numrange{1}{5}, partición fija con semilla \num{1234}), unos \qty{27}{\minute} cada una en \num{4} CPU. Todas llegan al mismo óptimo: pérdida final \numrange{3363}{3566}.
-  \item Ajusta mejor que la B-PINN: MSE de datos \numrange{0.00347}{0.00353} (entrenamiento) y \numrange{0.00356}{0.00361} (reservados), frente a \num{0.0048} y \num{0.00488}; MSE del residuo \numrange{1.6e-8}{3.7e-8}, frente a \num{6.1e-8}.
-  \item Recupera $\beta_H$ (\numrange{0.04825}{0.04879}), $\beta_M$ (\num{0.0406}) y $\alpha_c$ (\num{1.725}), muy cerca de la referencia (\num{0.0483}, \num{0.0407}, \num{1.726}), y el promedio de $\Rcero(t)$ (\numrange{1.615}{1.624}, referencia \num{1.616}; B-PINN \num{1.592}).
-  \item Pero $\theta$ cae a \num{2.4e-10} y $\alpha_h$ a \num{0.0017} en las seis corridas (B-PINN: \num{0.020} y \num{0.77}; referencia: \num{0.038} y \num{1.65}). La contribución de la fiebre hemorrágica, $R_{0h}$, queda en \num{2.3e-4}, frente a \num{0.100} de la B-PINN y \num{0.0995} de referencia: la PINN elimina la transmisión por casos hemorrágicos, y el $\Rcero$ total es correcto solo porque $R_{0c}$ (fiebre clásica) la absorbe.
-  \item Causa: sin reinfecciones que entren a $Y_{-1}^{[h]}$ ($\theta \approx 0$) y casi sin recuperación ($\alpha_h \approx 0$), $Y_{-1}^{[h]}$ sigue mejor sus datos semanales (MSE dividido entre la varianza de los datos: \num{1.5e-3} frente a \num{1.6e-2} de la B-PINN), y con $\sigma_f = \num{5e-4}$ su ecuación casi no penaliza ese cambio. El mínimo de la pérdida es un punto degenerado; la posterior, en cambio, tiene masa en valores con sentido epidemiológico (la media posterior de $\theta$ va de \num{0.008} a \num{0.054} en la ventana, con desviación estándar promedio \num{0.0098}).
-  \item Conclusión para el reporte: un mejor ajuste no implica mejores parámetros. Es el argumento principal a favor de la B-PINN; sus resultados irían también en la sección~\ref{sec:desempeno}.
-  \item Salidas (no versionadas): \texttt{results/pinn\_seed1234\_50000\_it\_lr1e-2\_local} y \texttt{results/pinn\_semillas/}.
+La PINN determinista usa la misma red de estados, las mismas redes y escalares de los parámetros, las mismas verosimilitudes y los mismos datos que la B-PINN, pero en lugar de muestrear la posterior busca su mínimo.
+Su pérdida es~\eqref{eq:neglogpost}, con dos diferencias: la penalización $L^2$ de la priori se aplica solo a los pesos, no a los sesgos, y los pesos parten de valores aleatorios en lugar de cero, porque desde pesos nulos todas las neuronas ocultas reciben el mismo gradiente y siguen siendo iguales.
+Los pesos iniciales de cada capa se toman de una normal truncada con varianza $2/(n_{\mathrm{ent}} + n_{\mathrm{sal}})$, donde $n_{\mathrm{ent}}$ y $n_{\mathrm{sal}}$ son las neuronas de entrada y de salida de la capa: es la varianza que proponen Glorot y Bengio para que la varianza de las activaciones y de los gradientes se mantenga entre capas~\cite[sec.~4.2.1]{glorot2010understanding}, aunque ellos la obtienen con una distribución uniforme.
+Salvo por la priori de los sesgos, su mínimo es el estimador MAP.
+Se entrena con Adam~\cite{kingma2015adam}, un método de gradiente estocástico que ajusta el paso de cada parámetro con promedios móviles del gradiente y de su cuadrado, durante \num{50000} iteraciones, con tasa de aprendizaje \num{0.01}, y con la misma partición de los datos que la B-PINN.
+Para medir cuánto depende el resultado de la inicialización, se entrenaron seis réplicas con semillas distintas de los pesos iniciales.
+Cada réplica tarda de 25 a \qty{29}{\minute} en una computadora con 4 CPU y de 10 a \qty{14}{\minute} en el clúster con 8 CPU, frente a las 4.3 a \qty{6.2}{\hour} de cada cadena de HMC (sección~\ref{subsec:hiperparametros}).
+
+\begin{table}[htb]
+  \centering
+  \small
+  \caption{Estimaciones de la PINN determinista (intervalo entre sus seis réplicas) y de la B-PINN (media $\pm$ una desviación posterior, ocho cadenas de la configuración actual de la sección~\ref{sec:entrenamiento}), junto a los valores de referencia de la sección~\ref{subsec:linea-base-constantes}.
+  Para $\beta_H$, $\beta_M$, $R_{0h}$ y $\Rcero$ se da el promedio temporal en el rango de entrenamiento; el MSE es el de los datos de entrenamiento, en unidades escaladas.}
+  \label{tab:pinn-bpinn}
+  \begin{tabular}{l c c c}
+    \hline
+    \textbf{Cantidad} & \textbf{Referencia} & \textbf{PINN determinista} & \textbf{B-PINN} \\
+    \hline
+    $\beta_H$ & \num{0.0483} & \numrange{0.0481}{0.0485} & \num{0.0494 \pm 0.0035} \\
+    $\beta_M$ & \num{0.0407} & \num{0.0407} & \num{0.0403 \pm 0.0016} \\
+    $\alpha_c$ & \num{1.726} & \numrange{1.7257}{1.7263} & \num{1.720 \pm 0.021} \\
+    $\theta$ & \num{0.0378} & \numrange{0.0249}{0.0255} & \num{0.020 \pm 0.012} \\
+    $\alpha_h$ & \num{1.653} & \numrange{1.205}{1.235} & \num{1.00 \pm 0.55} \\
+    $\theta/(\alpha_h + \mu_H)$ & \num{0.0228} & \num{0.0206} & \num{0.0207 \pm 0.0042} \\
+    $R_{0h}$ & \num{0.0995} & \numrange{0.0943}{0.0948} & \num{0.094 \pm 0.010} \\
+    $\Rcero$ & \num{1.616} & \numrange{1.615}{1.620} & \num{1.625 \pm 0.062} \\
+    MSE de los datos & --- & \numrange{0.0142}{0.0145} & \num{0.0168} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+El cuadro~\ref{tab:pinn-bpinn} resume los resultados.
+Las seis réplicas llegan casi al mismo punto, con estimaciones de las tasas de transmisión, de $\alpha_c$ y de $\Rcero$ muy cercanas a las de referencia y dentro de las bandas de la B-PINN.
+Ajustan los datos algo mejor que la B-PINN, lo que se espera del mínimo de la pérdida frente al promedio sobre la posterior.
+La diferencia está en $\theta$ y $\alpha_h$.
+Las seis réplicas dan $\alpha_h \approx \num{1.22}$ y $\theta \approx \num{0.025}$, sin indicar que los datos solo fijan su cociente (sección~\ref{subsec:modelo-parametros}).
+Las cadenas de la B-PINN, que empiezan en esos mismos puntos, recorren la cresta del cociente: $\alpha_h$ toma valores de \num{0.30} a \num{3.63}, con medias por cadena de \numrange{0.61}{1.70}, mientras el cociente se mantiene cerca del de la PINN.
+El acuerdo entre réplicas mide la estabilidad del optimizador, no la incertidumbre de los parámetros.
+
+La PINN determinista sirve además como punto inicial de las cadenas de HMC (sección~\ref{subsec:hiperparametros}).
+Lo que no da es una banda para $\beta_H(t)$, $\beta_M(t)$ y $\Rcero(t)$, ni una forma de saber qué parámetros quedan indeterminados; eso es lo que aporta la B-PINN.
+
+\guia[Respaldo]{\begin{itemize}
+\item Código: \texttt{geo-stego-py -{}-method pinn} (commit \texttt{2e5988a}); \texttt{build\_pinn\_model}, \texttt{network\_variables} y \texttt{scalar\_variables} en \texttt{model.py}. Cada término de datos y de física es una pérdida \texttt{MSE} de NeuralUQ dividida entre su $\sigma$ y multiplicada por la mitad del número de términos, de modo que es la log-verosimilitud negativa salvo una constante. Se reactivaron en la copia de NeuralUQ \texttt{Trainable}, \texttt{MSE}, \texttt{Optimizer} y \texttt{DEns} con un solo miembro (tabla de diferencias del README).
+\item Réplicas: semillas de pesos 1234 y 1 a 5, partición con semilla 1234, en \texttt{results/pinn\_semillas\_escalares/} (script \texttt{run\_all.sh}); \qtyrange{1507}{1731}{\second} cada una en 4 CPU (TensorFlow 2.20.0). En el clúster, dentro de \texttt{scripts/chains.sbatch}, \qtyrange{578}{637}{\second} con 8 CPU. Pérdida final \numrange{223}{476}. MSE de los reservados \numrange{0.0143}{0.0146}; MSE del residuo de \num{2.8e-9} a \num{5.3e-8}.
+\item B-PINN de la tabla: job 2309936 (\texttt{results/leapfrog150\_2309936}, ocho cadenas); MSE de los datos por cadena \numrange{0.0161}{0.0174} (media sobre muestras de \texttt{chain\_samples.csv}). Las cifras de $\alpha_h$ y $\theta$ de la B-PINN no convergen ($\widehat{R}$ \num{1.96} y \num{1.85}); el texto no las presenta como estimaciones, sino como muestra de la cresta.
+\item Inicialización: \texttt{tf.glorot\_normal\_initializer} en \texttt{model.py}; en TensorFlow 2.20 es \texttt{VarianceScaling} con \texttt{mode="fan\_avg"} y normal truncada en $\pm 2$ desviaciones, cuya desviación después de truncar es $\sqrt{2/(n_{\mathrm{ent}} + n_{\mathrm{sal}})}$ (\texttt{init\_ops.py}). Adam usa los valores por defecto de TensorFlow salvo la tasa de aprendizaje; no se afirma cuáles son.
 \end{itemize}}

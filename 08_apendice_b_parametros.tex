@@ -5,9 +5,61 @@
 \pagestyle{fancy}
 \fancyhead[RO, LE]{\scriptsize\thepage}
 \fancyhead[RE]{\textcolor{colorunison}{Apéndice B: Parámetros del modelo}}
-\fancyhead[LO]{ } 
+\fancyhead[LO]{ }
 
+%%% BORRADOR v1 (2026-12-31). Fuentes leídas: Yasuno y Tonn (1970, cuadro 1, pág. 320), Pinho et al. (2010, cuadro 1, pág. 5682), Feng y Velasco-Hernández (1997, cuadro 2, pág. 529), Balmaseda et al. (2006, pág. 940) y Chastel (2011, cuadro 1, pág. 215), en ../GeoDengueRef. Rangos y valores: sample_model_parameters de StochasticSearchPy y config.py de geo_stego_py.
 
-\guia{Tabla completa: símbolo, significado, valor o rango, unidades (semanas), fuente y si se fija o se infiere, para cada modelo.
-Material: \texttt{tableParameters.tex} y \texttt{tbl\_parameters\_values.tex} del manuscrito base.
-Unificar las unidades (el manuscrito tiene pendiente decidir entre semanas y días).}
+Los valores del cuadro~\ref{tab:parametros} salen de la búsqueda aleatoria de la sección~\ref{subsec:linea-base-constantes}.
+Esa búsqueda propone cada parámetro al azar dentro de un rango, resuelve el modelo y conserva las propuestas que se acercan a los casos de 2010.
+El cuadro~\ref{tab:rangos} da esos rangos de propuesta, en semanas, junto con el valor que eligió el ajuste.
+Los rangos parten de la literatura, pero no siempre la reproducen: varios se tomaron de cantidades medidas de otra forma o se convirtieron de días a semanas.
+Por eso, la última columna dice qué reporta cada fuente, y la lista que sigue al cuadro explica la relación con el rango.
+
+\begin{table}[htb]
+  \centering
+  \small
+  \caption{Rangos de propuesta de la búsqueda aleatoria, valor del ajuste (cuadro~\ref{tab:parametros}) y lo que reporta la fuente de cada rango.
+  Las tasas están en semana$^{-1}$; las fuentes, en sus propias unidades.}
+  \label{tab:rangos}
+  \begin{tabular}{l l r p{6.2cm}}
+    \hline
+    Símbolo & Rango de propuesta & Ajuste & Lo que reporta la fuente \\
+    \hline
+    $b$ & $[\num{10.36}, \num{33.39}]$ & \num{16.53} & Entre \num{1.48} y \num{4.77} mosquitos hembra capturados por persona por hora (medias mensuales)~\cite[cuadro~1]{yasuno1970biting} \\
+    $\mu_M$ & $[\num{0.252}, \num{0.763}]$ & \num{0.436} & Mortalidad de los mosquitos de \numrange{0.02}{0.09} por día~\cite[cuadro~1]{pinho2010modelling} \\
+    $\beta_H$, $\beta_M$ & $(0, \num{0.05}]$ & \num{0.0483}, \num{0.0407} & Tasas de infección per cápita (picaduras por probabilidad de infección) en $(0, \num{0.05})$~\cite[cuadro~2]{feng1997competitive} \\
+    $\alpha_c$, $\alpha_h$ & $[\num{0.581}, \num{1.75}]$ & \num{1.726}, \num{1.653} & Tasa de recuperación de \numrange{0.083}{0.25} por día~\cite[cuadro~1]{pinho2010modelling} \\
+    $\sigma$ & $(0, 5]$ & \num{0.950} & Índice de susceptibilidad a la segunda cepa en $(0, 5)$~\cite[cuadro~2]{feng1997competitive} \\
+    $p$ & $[1/60, 1/30]$ & \num{0.0226} & De 1 a 13 infecciones asintomáticas por cada sintomática~\cite{balmaseda2006high,chastel2011infections} \\
+    $\theta$ & Beta, media \num{0.05} & \num{0.0378} & --- \\
+    $\mu_H$ & \num{2.73e-4}, fijo & \num{2.73e-4} & Esperanza de vida humana de 70 años~\cite[cuadro~2]{feng1997competitive} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{$b$.} El rango es exactamente el de Yasuno y Tonn multiplicado por siete.
+  Pero Yasuno y Tonn miden cuántas hembras pican a una persona en una hora, no cuántas veces pica cada mosquito, así que el rango tiene las unidades de $b$ solo por convención.
+  Como $b$ no es identificable por separado de $\beta_H$ y $\beta_M$ (sección~\ref{subsec:modelo-parametros}), este valor solo fija la escala de las tasas de transmisión estimadas.
+  \item \textbf{$\mu_M$.} El rango de Pinho et al.\ equivale a \numrange{0.14}{0.63} por semana; el de la búsqueda, $[\num{0.252}, \num{0.763}]$, corresponde a \numrange{0.036}{0.109} por día y no coincide con él.
+  El valor del ajuste, \num{0.436} por semana, cae dentro de los dos.
+  \item \textbf{$\beta_H$ y $\beta_M$.} En Feng y Velasco-Hernández, el intervalo $(0, \num{0.05})$ es para el producto de la tasa de picadura por la probabilidad de infección; aquí se usa como rango de la probabilidad sola.
+  \item \textbf{$\alpha_c$ y $\alpha_h$.} El rango es el de Pinho et al.\ multiplicado por siete, es decir, un periodo infeccioso de 4 a 12 días.
+  Su punto medio, \num{1.1655}, es el valor inicial de $\alpha_c$ y $\alpha_h$ en la B-PINN.
+  \item \textbf{$\sigma$.} El rango es el de Feng y Velasco-Hernández; con $\sigma < 1$ la primera infección da inmunidad cruzada parcial y con $\sigma > 1$ aumenta la susceptibilidad.
+  \item \textbf{$p$.} Balmaseda et al.\ encontraron entre 6 y 13 infecciones asintomáticas por cada sintomática en escolares de Managua, y Chastel reúne razones de 1:1 a 13:1 para el dengue.
+  Esas razones dan la fracción sintomática, entre $1/14$ y $1/2$; $p$ es además la fracción de casos sintomáticos que llega a registrarse, que ninguna de las dos fuentes da, así que el rango $[1/60, 1/30]$ supone un subregistro adicional.
+  \item \textbf{$\theta$.} Se propone con una distribución beta de media \num{0.05} y concentración 40, sin fuente; esa media es el valor inicial de $\theta$ en la B-PINN.
+\end{itemize}
+
+Las tasas de entrada se obtienen de las poblaciones, $\Lambda_M = \mu_M N_M$, $\Lambda_S = \mu_H N_S$ y $\Lambda_{S_{-1}} = \mu_H N_{S_{-1}}$ (sección~\ref{subsec:modelo-ecuaciones}), y las condiciones iniciales también se proponen al azar alrededor de valores fijos.
+
+\guia[Pendiente]{\begin{itemize}
+\item Confirmar con el asesor el uso de Yasuno y Tonn para $b$ y de Feng y Velasco-Hernández para las $\beta$.
+\item Rangos de las condiciones iniciales: describirlos o dejarlos en el código.
+\end{itemize}}
+
+\guia[Respaldo]{\begin{itemize}
+\item Procedencia de los rangos: guía del Apéndice~B en la sección~\ref{sec:modelo} (tabla del manuscrito desde 2018, en días; pasada a semanas en 2020; la búsqueda de 2026 la usa como propuesta).
+\item Yang et al.\ (2009), la fuente que da el manuscrito para $\mu_M$, no se cita: solo se leyó su texto, no su cuadro~4, y su ajuste polinomial da unos \numrange{0.026}{0.080} por día entre 15 y \qty{35}{\celsius}.
+\end{itemize}}

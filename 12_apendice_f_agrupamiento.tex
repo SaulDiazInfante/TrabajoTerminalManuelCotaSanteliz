@@ -1,0 +1,39 @@
+\chapter*{Apéndice F: Agrupamiento espacial de los casos}
+\addcontentsline{toc}{chapter}{Apéndice F: Agrupamiento espacial de los casos}
+
+
+\pagestyle{fancy}
+\fancyhead[RO, LE]{\scriptsize\thepage}
+\fancyhead[RE]{\textcolor{colorunison}{Apéndice F: Agrupamiento espacial de los casos}}
+\fancyhead[LO]{ } 
+
+%%% Creado el 2027-01-01 con el texto que salió de la sección 2.3 (sin cambios de contenido).
+
+Para explorar la heterogeneidad espacial se agruparon los casos con inicio de síntomas desde el 29 de agosto (semana 35): \num{2706} casos, menos uno con una edad imposible (sección~\ref{subsec:datos-calidad}), es decir, \num{2705}.
+Cada caso se describe con siete variables: sus coordenadas, edad, sexo y semana de inicio, y la densidad de población y el grado de marginación de su AGEB.
+Las coordenadas, la edad y la densidad se estandarizaron, el grado de marginación y la semana se reescalaron al intervalo $[0, 1]$ y el sexo es una variable binaria; el tipo de caso (FD o FHD) no se usó para agrupar.
+
+Se compararon tres métodos con el coeficiente de silueta.
+K-means con 2 a 10 grupos dio el valor más alto con dos grupos (\num{0.287}, frente a \num{0.245} o menos con más grupos), y la partición resultó estable: con cinco semillas distintas, ningún caso cambia de grupo.
+DBSCAN y HDBSCAN dieron siluetas negativas o cercanas a cero, salvo DBSCAN con radios grandes, que deja casi todos los casos en un solo grupo más algunos puntos aislados.
+Por eso se conservó la partición de K-means con dos grupos.
+Antes de este análisis se probaron otras variantes exploratorias (cuatro grupos con todo el registro y tres grupos en cada uno de tres periodos del brote), que no se conservaron.
+
+La figura~\ref{fig:mapa-clusteres} muestra el resultado agregado por AGEB.
+Los casos se concentran en el norte de la ciudad (panel a), y los dos grupos separan casi exactamente el norte del sur (panel b).
+El grupo del norte (clúster 0) tiene \num{1826} casos y el del sur (clúster 1), 879.
+Los casos del norte son más jóvenes (mediana de 26 años, frente a 35) y viven en AGEB con mayor densidad de población (mediana de 90 habitantes por hectárea, frente a 51) y mayor marginación.
+Las AGEB en las que predomina el grupo del norte tienen 53.1 casos por cada \num{10000} habitantes, casi el doble que aquellas en las que predomina el del sur (27.7).
+En cambio, la fracción de FHD es casi igual en ambos (\qty{14.5}{\percent} y \qty{14.1}{\percent}), y los picos están a una semana de distancia (medianas de las semanas 42 y 43).
+Estos resultados coinciden con estudios previos del mismo brote, que encontraron que empezó en el norte de la ciudad~\cite{reyescastro2017spatio} y que la incidencia del norte fue mucho mayor que la del sur~\cite{toctoerazo2021effect}.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.9\linewidth]{figuras/mapa_clusteres_ageb.pdf}
+  \caption{Casos de dengue de las semanas 35 a 52 de 2010 agregados por AGEB urbana de Hermosillo.
+  (a)~Número de casos por AGEB.
+  (b)~Grupo de K-means con dos grupos al que pertenece la mayoría de los casos de cada AGEB.
+  En gris, las AGEB sin casos.}
+  \label{fig:mapa-clusteres}
+\end{figure}
+

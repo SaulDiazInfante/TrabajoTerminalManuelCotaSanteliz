@@ -1,0 +1,113 @@
+\chapter*{Apéndice D: Formulación detallada de la B-PINN}
+\addcontentsline{toc}{chapter}{Apéndice D: Formulación detallada de la B-PINN}
+
+
+\pagestyle{fancy}
+\fancyhead[RO, LE]{\scriptsize\thepage}
+\fancyhead[RE]{\textcolor{colorunison}{Apéndice D: Formulación detallada de la B-PINN}}
+\fancyhead[LO]{ } 
+
+%%% Creado el 2027-01-01 con el texto que salió de las secciones 5.2 y 5.3 (sin cambios de contenido, salvo las oraciones que quedaron en el cuerpo).
+
+Este apéndice completa la formulación de la sección~\ref{subsec:bpinn}: escribe cada componente del residuo físico, explica el papel de las pseudo-observaciones y del número de puntos de colocación, y detalla la correspondencia con el ejemplo SIRD de NeuralUQ (sección~\ref{subsec:sird}).
+
+\section*{Componentes del residuo físico}
+Con las tasas de transmisión evaluadas en el instante $t$, las fuerzas de infección son
+\begin{equation}
+  B_{M_i}(t) = \frac{\beta_H(t)\, b}{N_H}\, M_i, \qquad
+  A_{X}(t) = \frac{\beta_M(t)\, b}{N_H}\, X, \quad X \in \{I_1, I_2, Y_{-1}^{[c]}, Y_{-1}^{[h]}\},
+  \label{eq:fuerzas-t}
+\end{equation}
+y las tasas de recuperación $\alpha_c$ y $\alpha_h$ y la fracción $\theta$ entran en las ecuaciones de las clases de infectados y de recuperados.
+El residuo de la red, $\mathbf{r}_{\boldsymbol{\Theta}}(t) \in \mathbb{R}^{13}$, tiene un componente por ecuación.
+Los once primeros comparan la derivada de cada población con su lado derecho,
+\begin{equation}
+  r_k(t) = \frac{du_{k,\boldsymbol{\vartheta}}}{dt}(t) - f_k\bigl(\mathbf{u}_{\boldsymbol{\vartheta}}(t); \mathbf{g}_{\boldsymbol{\varphi}}(t), \boldsymbol{\eta}\bigr),
+  \qquad k \in \{M_s, M_1, M_2, S, I_1, I_2, R_S, S_{-1}, Y_{-1}^{[c]}, Y_{-1}^{[h]}, R_{S_{-1}}\},
+  \label{eq:residuo}
+\end{equation}
+el duodécimo impone la definición del observable $Z$ (sección~\ref{sec:modelo}),
+\begin{equation}
+  r_Z(t) = \frac{dZ_{\boldsymbol{\vartheta}}}{dt}(t) - p \left( \frac{dI_{1,\boldsymbol{\vartheta}}}{dt} + \frac{dI_{2,\boldsymbol{\vartheta}}}{dt} + \frac{dY_{-1,\boldsymbol{\vartheta}}^{[c]}}{dt} \right)\!(t),
+  \label{eq:residuo-Z}
+\end{equation}
+y el decimotercero, la conservación de la población humana,
+\begin{equation}
+  r_N(t) = N_H - \bigl(S + I_1 + I_2 + R_S + S_{-1} + Y_{-1}^{[c]} + Y_{-1}^{[h]} + R_{S_{-1}}\bigr)_{\boldsymbol{\vartheta}}(t).
+  \label{eq:residuo-N}
+\end{equation}
+Las derivadas se calculan por diferenciación automática y $\mathbf{g}_{\boldsymbol{\varphi}}$ denota los parámetros~\eqref{eq:beta-t}, \eqref{eq:alfas} y~\eqref{eq:reparam}.
+Cada componente mide cuánto se aparta la red de su ecuación.
+A diferencia de los once primeros, $r_Z$ relaciona derivadas de la propia red entre sí y $r_N$ es algebraico; ninguno depende de los parámetros inferidos, así que solo restringen a la red de estados.
+Por ejemplo, el componente de los susceptibles es
+\begin{equation}
+  r_S(t) = \frac{dS_{\boldsymbol{\vartheta}}}{dt}(t)
+  - \Bigl[\mu_H N_S - \bigl(B_{M_1}(t) + B_{M_2}(t)\bigr) S_{\boldsymbol{\vartheta}}(t) - \mu_H S_{\boldsymbol{\vartheta}}(t)\Bigr],
+  \qquad
+  B_{M_i}(t) = \frac{\beta_H(t)\, b}{N_H}\, M_{i,\boldsymbol{\vartheta}}(t),
+  \label{eq:residuo-S}
+\end{equation}
+donde $S_{\boldsymbol{\vartheta}}$, $M_{1,\boldsymbol{\vartheta}}$ y $M_{2,\boldsymbol{\vartheta}}$ son salidas de la red de estados y $\beta_H(t)$ es la salida de su red~\eqref{eq:beta-t}.
+Para evaluarlo en un instante $t_j$ se evalúa la red de estados (y su derivada), se evalúa la red de $\beta_H$ y se sustituye en el lado derecho; no interviene ningún dato.
+En $r_S$ solo intervienen $\boldsymbol{\vartheta}$ y $\boldsymbol{\varphi}_H$; las demás variables de $\boldsymbol{\Theta}$ aparecen en otros componentes: $\boldsymbol{\varphi}_M$ en $r_{M_s}$, $r_{M_1}$ y $r_{M_2}$ (a través de $A_X(t)$); $\varphi_c$ en $r_{I_1}$, $r_{I_2}$, $r_{R_S}$, $r_{Y_{-1}^{[c]}}$ y $r_{R_{S_{-1}}}$; $\varphi_h$ en $r_{Y_{-1}^{[h]}}$ y $r_{R_{S_{-1}}}$; y $\varphi_\theta$ en $r_{Y_{-1}^{[c]}}$ y $r_{Y_{-1}^{[h]}}$.
+
+\section*{Pseudo-observaciones y peso de la física}
+Los elementos de $\mathcal{D}_u$ son mediciones.
+Los elementos de $\mathcal{D}_f$, en cambio, expresan la afirmación de que el modelo mecanístico se cumple en ese instante, escrita como si fuera un dato con ruido gaussiano de media cero:
+\begin{equation}
+    \mathbf{0} = \mathbf{r}_{\boldsymbol{\Theta}}(t_j) + 
+    \boldsymbol{\varepsilon}_j,
+    \qquad
+    \boldsymbol{\varepsilon}_j \sim \mathcal{N}\bigl(\mathbf{0}, \operatorname{diag}(\boldsymbol{\sigma}_f^2)\bigr),
+    \qquad j = 1, \ldots, N_f,
+    \label{eq:pseudo-obs}
+\end{equation}
+que es exactamente lo que expresa~\eqref{eq:lik-fisica}.
+Por eso se llaman pseudo-observaciones: tanto su valor (siempre $\mathbf{0}$) como los instantes $t_j$ en que se imponen, los \emph{puntos de colocación}, los elige el modelador.
+Como en el ejemplo SIRD de NeuralUQ, aquí los puntos de colocación coinciden con los instantes de los datos de entrenamiento, de modo que $N_f = N_u$ (sección~\ref{sec:entrenamiento}).
+Además, $\mathcal{D}_f$ es el único canal por el que se informan los cinco parámetros inferidos, porque $\mathcal{D}_u$ solo restringe a la red de estados.
+
+Como $N_f$ es arbitrario, también lo es el peso relativo de la física en la posterior.
+En~\eqref{eq:neglogpost}, el término de datos suma $12 N_u$ errores cuadráticos (en este trabajo, $10 N_u$ más los de los conteos semanales de $Z$ y $Y_{-1}^{[h]}$), cada uno ponderado por $1/(2\sigma_{u,k}^2)$, y el de física suma $13 N_f$, cada uno ponderado por $1/(2\sigma_{f,k}^2)$.
+Al duplicar el número de puntos de colocación se duplica el peso de la física, lo mismo que dividir $\boldsymbol{\sigma}_f$ entre $\sqrt{2}$; solo el cociente $\boldsymbol{\sigma}_f/\sqrt{N_f}$ fija la fuerza con que se impone la EDO.
+Lo mismo vale para los datos con $\boldsymbol{\sigma}_u/\sqrt{N_u}$ (salvo los conteos semanales, cuyo número no depende de $N_u$), así que, con $N_f = N_u$, el equilibrio entre datos y física lo fijan solo $\boldsymbol{\sigma}_u$ y $\boldsymbol{\sigma}_f$, mientras que el número de puntos fija qué tan concentrada queda la posterior frente a las prioris.
+De aquí salen dos reglas prácticas:
+\begin{enumerate}[(i)]
+    \item
+        $\boldsymbol{\sigma}_u$, $\boldsymbol{\sigma}_f$ y el número de puntos se reportan y se calibran juntos;
+    \item 
+        los puntos de datos y las pseudo-observaciones no son información independiente, aunque~\eqref{eq:lik-datos} y~\eqref{eq:lik-fisica} las cuenten como tal: puntos muy cercanos en el tiempo repiten casi la misma información, de modo que un número grande de puntos puede producir bandas artificialmente estrechas, sobre todo en los parámetros inferidos.
+\end{enumerate}
+
+
+\section*{Correspondencia con el ejemplo SIRD}
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\begin{tabular}{L{2.0cm} L{3.2cm} L{4.6cm} L{4.8cm}}
+\hline
+ & \textbf{SIRD~\cite{zou2024neuraluq}} & \textbf{Este trabajo} & \textbf{Motivo} \\
+\hline
+Igual en ambos & \multicolumn{3}{L{13.2cm}}{Estructura del programa (procesos, verosimilitudes, modelo e inferencia); poblaciones entre \num{e5}; redes $[1, 20, 1]$ para las funciones del tiempo inferidas; prioris $\mathcal{N}(0, \num{0.5}^2)$ para la red de estados y $\mathcal{N}(0, 1)$ para las demás; colocación en los puntos de entrenamiento; HMC con paso adaptado durante el \emph{burn-in}; bandas de media $\pm 2$ desviaciones estándar para los estados.} \\
+\hline
+Datos & Italia, diarios, reales & Semanas \numrange{27}{53}; $Z$ y $Y_{-1}^{[h]}$ reales, solo en sus puntos semanales; diez estados sintéticos (sección~\ref{sec:datos}) & Los sintéticos separan $\beta_H$ de $\beta_M$ y la transmisión de la recuperación; en la interpolación, cada semana real contaba unas \num{385} veces \\
+Partición & Días \numrange{0}{159}; pronóstico hasta el \num{199} & \num{10000} de las \num{280000} filas, al azar en toda la ventana & Con el tramo inicial, los estados quedaban sin datos tras la semana \num{47.8} \\
+Modelo & \num{4} compartimentos; \num{3} residuos & \num{11} compartimentos; \num{13} residuos, con $r_Z$ y $r_N$ & Fuerzas de infección cruzadas~\eqref{eq:fuerzas-t}; la conservación es un residuo y no elimina un estado \\
+Red de estados & $[1, 100, 100, 3]$, softplus & $[1, 20, 20, 12]$, softplus reescalada~\eqref{eq:surrogate} & Estados de órdenes de magnitud muy distintos \\
+Entrada & $\num{0.01}\,t$ & $(t - 40)/13$ & Lleva las semanas a $[-1, 1]$ \\
+Parámetros inferidos & $\beta(t)$, $\gamma(t)$, $\nu(t)$; softplus & $\beta_H(t)$ y $\beta_M(t)$ con redes; $\alpha_c$, $\alpha_h$ y $\theta$ escalares; softplus o sigmoide ancladas, \eqref{eq:beta-t}--\eqref{eq:reparam} & Priori centrada en valores ancla constantes; $\theta$ es una fracción; como funciones del tiempo, $\alpha_h$ y $\theta$ no se identificaban \\
+$\boldsymbol{\sigma}_u$ & \num{0.1} común & $\varepsilon_k s_k$~\eqref{eq:sigma-u}, con $\varepsilon_k = \num{0.1}$, y \num{0.3} para $Z$ y $Y_{-1}^{[h]}$ & Escalas distintas; los datos reales son más ruidosos \\
+$\boldsymbol{\sigma}_f$ & \num{0.02} común & \num{0.02}; \num{5e-4} para $Y_{-1}^{[h]}$ y \num{2e-5} para $r_Z$ & Esas dos ecuaciones tienen términos mucho menores que \num{0.02} \\
+HMC & Una cadena desde pesos nulos; \num{50} pasos \emph{leapfrog}; un solo paso adaptado; \emph{burn-in} \num{2000}, \num{1000} muestras, paso inicial \num{0.01} & Ocho cadenas desde el punto de la PINN determinista; \num{150} pasos \emph{leapfrog}; matriz de masa diagonal y paso por promedio dual; \emph{burn-in} \num{5000}, \num{4000} muestras, paso inicial \num{e-4}; aceptación \numrange{0.76}{0.85} & \num{10000} puntos en lugar de \num{160} agudizan la posterior; varias cadenas para $\widehat{R}$; con trayectorias cortas o desde pesos nulos, las cadenas no mezclaban (sección~\ref{subsec:convergencia}) \\
+Derivadas & --- & $\mathcal{R}_0(t)$~\eqref{eq:R0t} & Interpretación epidemiológica \\
+Código & NeuralUQ; \texttt{model.predict} & Copia simplificada; grafo de predicción construido una vez & \texttt{model.predict} hace crecer el grafo en cada llamada \\
+\hline
+\end{tabular}
+\caption{Correspondencia entre el ejemplo SIRD de NeuralUQ y la B-PINN de este trabajo: lo que se reutiliza (primera fila) y lo que cambia, con su motivo.}
+\label{tab:sird}
+\end{table}
+
+\guia[Respaldo]{Fuentes de la tabla: este trabajo, job 2309936 (\texttt{results/leapfrog150\_2309936}, configuración (6), ocho cadenas, aceptación \numrange{0.755}{0.851}). SIRD, verificado el 2026-12-30 en \texttt{inverse\_sird.py} (líneas 95--99): \texttt{leapfrog\_step=50}, \texttt{num\_burnin=2000}, \texttt{init\_time\_step=0.01}, una sola cadena y sin $\widehat{R}$; \texttt{Samplable} inicializa pesos y sesgos en cero (\texttt{variables/fnn.py}).}

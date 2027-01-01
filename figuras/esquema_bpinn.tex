@@ -15,7 +15,7 @@
 \node[veros] (ld) at (12.6,0) {Verosimilitud de datos, $\boldsymbol{\sigma}_u$};
 %% Fila 2: parámetros y física
 \node[caja, text width=1.6cm] (eta) at (0,-2.6) {Fijos $\boldsymbol{\eta}$\\ {\scriptsize Apéndice~B}};
-\node[caja, text width=2.8cm] (lam) at (3.15,-2.6) {5 BNN $[1,20,1]$\\ $\beta_H, \beta_M, \alpha_c, \alpha_h$ (softplus)\\ $\theta$ (sigmoide)};
+\node[caja, text width=2.8cm] (lam) at (3.15,-2.6) {BNN $[1,20,1]$:\\ $\beta_H, \beta_M$\\ Escalares:\\ $\alpha_c, \alpha_h, \theta$};
 \node[caja, text width=3.4cm] (res) at (6.9,-2.6) {Residuo $\mathbf{r}_{\boldsymbol{\Theta}}(t) \in \mathbb{R}^{13}$\\ {\scriptsize 11 EDO, $r_Z$ y $r_N$}};
 \node[veros] (lf) at (12.6,-2.6) {Verosimilitud física, $\boldsymbol{\sigma}_f$};
 %% Fila 3: inferencia
@@ -39,7 +39,7 @@
 \draw[flecha] (hmc) -- (pred);
 \end{tikzpicture}
 \caption{Esquema de la B-PINN (adaptado de la figura~2 de~\cite{zou2024neuraluq}).
-Una red aproxima los doce estados; los cinco parámetros inferidos, $\mathbf{g}(t) = (\beta_H, \beta_M, \alpha_c, \alpha_h, \theta)(t)$, son salidas de cinco redes bayesianas pequeñas con la misma entrada $\tau$ y entran solo en el residuo, junto con los parámetros fijos $\boldsymbol{\eta}$.
+Una red aproxima los doce estados; de los cinco parámetros inferidos, $\mathbf{g}(t) = (\beta_H(t), \beta_M(t), \alpha_c, \alpha_h, \theta)$, las tasas de transmisión son salidas de dos redes bayesianas pequeñas con la misma entrada $\tau$ y los otros tres son escalares aleatorios; todos entran solo en el residuo, junto con los parámetros fijos $\boldsymbol{\eta}$.
 Las dos verosimilitudes y las prioris definen la posterior~\eqref{eq:posterior}, que se muestrea con HMC.}
 \label{fig:esquema-bpinn}
 \end{figure}

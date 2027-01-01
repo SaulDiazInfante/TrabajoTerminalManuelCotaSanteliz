@@ -1,61 +1,142 @@
 %%% ==========================================================================
 \section{Medición del desempeño}
 \label{sec:desempeno}
+%%% BORRADOR v3 (2026-12-31; v3: guías depuradas; v2: sin subsección de pronóstico, fuera del alcance). Resultados de la configuración (6) con ocho cadenas (job 2309936, geo_stego_py/results/leapfrog150_2309936). Las figuras y todas las cifras nuevas de esta sección las producen geo_stego_py/scripts/report_figures.py; las de convergencia vienen de diagnostics.csv (sección 6.3).
 
-\guia{(5 págs.) Es la sección de resultados: una subsección por objetivo específico, en el orden de la sección~\ref{sec:contexto}.}
+\guia[Instrucción]{(5 págs.) Es la sección de resultados: una subsección por pregunta de la sección~\ref{subsec:objetivos}, en su orden; las respuestas resumidas van en la sección~\ref{sec:conclusiones}.}
 
+Esta sección presenta los resultados de la configuración actual, la (6) de la sección~\ref{subsec:convergencia}, con las ocho cadenas: \num{32000} muestras posteriores en total.
+Con esa configuración, $\beta_H$, $\beta_M$, $\Rcero$, $R_{0h}$, el cociente $\theta/(\alpha_h + \mu_H)$ y el ajuste a los datos casi convergen, con $\widehat{R}$ de \numrange{1.04}{1.09}, por debajo del umbral clásico de \num{1.1} pero no del de \num{1.01}; $\theta$, $\alpha_h$ y $\alpha_c$ no convergen (cuadro~\ref{tab:convergencia}).
+Las bandas de esta sección deben leerse con esa salvedad.
+
+%%% --------------------------------------------------------------------------
 \subsection{Métricas}
-\guia{Error relativo $L^2$, log-verosimilitud negativa, cobertura de los intervalos al \qty{95}{\percent} y ancho de las bandas~\cite{psaros2023uqreview}.
-Para el pronóstico: error en la semana y en la magnitud del pico.}
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\label{subsec:metricas}
+
+El ajuste a los casos reales se mide en los 26 conteos semanales de FD y de FHD, en $t = w + 0.5$ (sección~\ref{sec:datos}), con cuatro métricas:
 \begin{itemize}
-  \item Métrica que ya calcula \texttt{pipeline.py}: el MSE de los datos por muestra, con cada estado dividido entre su desviación estándar, en el rango de entrenamiento y en el de prueba, y el MSE del residuo (\texttt{mse\_by\_sample.csv} y \texttt{.png}).
-  \item Mejor corrida (job 2281742), promedio sobre muestras: \num{0.0048} en entrenamiento, \num{0.00488} en prueba y \num{6.1e-8} para el residuo.
-  \item Advertir que el MSE de prueba de $Z$ y $Y_{-1}^{[h]}$ no es una validación independiente (sección~\ref{sec:datos}); las métricas de la guía (error $L^2$, cobertura, ancho de bandas) todavía no se calculan.
+  \item el error $L^2$ relativo de la media posterior, $\lVert \bar{u}_k - y_k \rVert_2 / \lVert y_k \rVert_2$, donde $\bar{u}_k$ es la media~\eqref{eq:prediccion} y $y_k$ los 26 conteos;
+  \item la cobertura de la banda epistémica $\bar{u}_k \pm 2\bar{\sigma}_{e,k}$, es decir, la fracción de los conteos que quedan dentro de ella;
+  \item la cobertura de la banda predictiva $\bar{u}_k \pm 2\,(\bar{\sigma}_{e,k}^2 + \sigma_{u,k}^2)^{1/2}$, que suma el ruido de los datos~\eqref{eq:sigma-u} y es la que debería contener cerca del \qty{95}{\percent} de las observaciones si el modelo y la verosimilitud fueran correctos;
+  \item la semana y la magnitud del pico.
+\end{itemize}
+Como cada cadena guarda solo la media y la desviación de los estados, $\bar{u}_k$ y $\bar{\sigma}_{e,k}$ se calculan como la media y la desviación de la mezcla de las ocho cadenas, que equivalen a~\eqref{eq:prediccion} con todas las muestras.
+De las 26 semanas, la 34, la 36 y la 51 caen en el \qty{20}{\percent} de las filas que la partición aleatoria de los datos (semilla 1234, sección~\ref{subsec:hiperparametros}) reserva como prueba, así que no entran en la verosimilitud.
+Las otras 23 sí entran, así que su cobertura no es una validación independiente.
+
+Para los parámetros se reportan la media y la desviación posteriores y, para las funciones del tiempo, la banda creíble del \qty{95}{\percent}, formada por los percentiles 2.5 y 97.5 de las muestras en cada instante.
+Cada cantidad escalar va acompañada de su $\widehat{R}$ y su ESS de la sección~\ref{subsec:convergencia}.
+
+\guia[Pendiente]{El script no forma parte de \texttt{pipeline.py}; decidir si las métricas de cobertura se agregan a la salida de cada ejecución.}
+
+\guia[Respaldo]{\begin{itemize}
+\item Cifras: \texttt{python scripts/report\_figures.py results/leapfrog150\_2309936 ../TrabajoTerminalManuelCotaSanteliz/figuras} desde \texttt{geo\_stego\_py} (con el entorno de \texttt{neuraluq/.venv}, que tiene \texttt{geo\_stego\_py} instalado). La partición la reconstruye con la semilla 1234 igual que \texttt{data.make\_training\_set}; las semanas reservadas coinciden con las del \texttt{run.log}.
+\item Métrica que ya calcula \texttt{pipeline.py} por muestra (\texttt{mse\_by\_sample.csv}): el MSE de los doce estados, cada uno dividido entre su desviación estándar, contra la serie interpolada, en las filas de entrenamiento y en las reservadas, y el MSE del residuo. En el job 2309936: \num{0.0168} en entrenamiento, \num{0.0169} en las reservadas y \num{4.4e-8} para el residuo. Se usa en el cuadro~\ref{tab:pinn-bpinn} y en el~\ref{tab:convergencia}; no se usa aquí porque mezcla los diez estados sintéticos con los dos reales y porque, para $Z$ y $Y_{-1}^{[h]}$, se mide contra la interpolación, que ya no entra en la verosimilitud.
+\item Error $L^2$ relativo de los diez estados sintéticos contra la solución de la EDO en toda la malla: de \num{0.00002} ($M_s$) a \num{0.0017} ($I_1$); la red de estados reproduce esa solución.
+\item No se calcula la log-verosimilitud negativa de los reservados que proponía la guía original~\cite{psaros2023uqreview}: con tres semanas reservadas sería poco informativa.
 \end{itemize}}
 
+%%% --------------------------------------------------------------------------
 \subsection{Ajuste de la incidencia con incertidumbre}
-\guia{Figura FD/FHD con media y bandas $\pm 2\sigma$, como la figura~7 de~\cite{zou2024neuraluq}, y estados no observados reconstruidos (mosquitos, susceptibles).}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item Las bandas de las figuras son $\bar{\mathbf{u}} \pm 2\bar{\boldsymbol{\sigma}}_e$~\eqref{eq:prediccion}: solo incertidumbre epistémica, sin sumar $\sigma_{u,k}^2$. Aclararlo en cada pie de figura.
-  \item Figuras que produce \texttt{pipeline.py}: \texttt{comparison\_grid.png} (los doce estados), \texttt{z.png} (FD reportada) y \texttt{y\_m1\_h.png} (FHD), con los datos, la media y la banda. Los estados se grafican en unidades originales (multiplicados por $c$).
-  \item La predicción se evalúa en toda la malla de datos, incluido el \qty{20}{\percent} de puntos no usados en el entrenamiento (partición aleatoria), que sirve como conjunto de prueba.
-\end{itemize}}
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
-\begin{itemize}
-  \item En la mejor corrida, $Y_{-1}^{[h]}$ sigue la forma general del brote con un ``hombro'' suave entre las semanas 40 y 45, sin seguir el zigzag semanal; la banda es angosta.
-  \item $Z$ es suave porque $f_{12}$ (con $\sigma = \num{2e-5}$) lo obliga a seguir $p\,(I_1 + I_2 + Y_{-1}^{[c]})$.
-  \item Contraste: en la corrida de \num{10000} muestras, $Y_{-1}^{[h]}$ desarrolló dos picos y una banda ancha entre las semanas 41 y 44 (sobreajuste; sección~\ref{sec:entrenamiento}). Decidir si se muestra como figura.
-\end{itemize}}
+\label{subsec:ajuste}
 
+La figura~\ref{fig:ajuste} muestra los conteos semanales de FD y de FHD, la media posterior y las dos bandas.
+La media sigue la forma del brote: un solo pico, en la semana 42, la misma de los conteos.
+En magnitud, el pico de la media queda por debajo del de los datos: \num{311} casos de FD por semana frente a \num{325}, y \num{45} de FHD frente a \num{53}.
+La curva no sigue las oscilaciones semanales cerca del pico, como se buscaba al fijar $\varepsilon = \num{0.3}$ para los conteos (sección~\ref{subsec:hiperparametros}).
+El error $L^2$ relativo es de \num{0.30} para la FD y de \num{0.24} para la FHD.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/ajuste_fd_fhd.pdf}
+  \caption{Casos semanales de FD reportada ($Z$, izquierda) y de FHD ($Y_{-1}^{[h]}$, derecha), con la media posterior de la B-PINN (ocho cadenas, \num{32000} muestras), la banda epistémica $\bar{u} \pm 2\bar{\sigma}_e$ (oscura) y la banda predictiva, que suma el ruido $\sigma_u$ de la verosimilitud (clara).
+  Los círculos vacíos son las tres semanas reservadas.
+  El modelo da casos por día; la figura los multiplica por siete para compararlos con los conteos semanales.
+  La banda predictiva es gaussiana y por eso baja de cero.}
+  \label{fig:ajuste}
+\end{figure}
+
+La banda epistémica es angosta: su semiancho medio es de \num{4.7} casos por semana para la FD y de \num{3.5} para la FHD.
+Solo contiene 3 de los 26 conteos de FD y 8 de los 26 de FHD.
+Esa banda mide la incertidumbre sobre la curva, no sobre los conteos, así que no se espera que los contenga.
+La banda predictiva, que suma el ruido de los datos ($\sigma_u$ de \num{33.8} casos por semana para la FD y de \num{5.2} para la FHD), contiene 22 de los 26 conteos de FD (\qty{85}{\percent}) y 25 de los 26 de FHD (\qty{96}{\percent}), incluidas las tres semanas reservadas.
+Los cuatro conteos de FD que quedan fuera son los de las semanas 43, 45, 47 y 48: la caída después del pico es más irregular y más rápida en los datos que en la curva del modelo, que es casi simétrica.
+El único conteo de FHD fuera de la banda es el de la semana 44, con \num{52} casos, apenas por encima de su límite superior, de \num{51.8}; es el último de la oscilación de 53, 34 y 52 casos de las semanas 42 a 44 (sección~\ref{subsec:datos-exploratorio}).
+La cobertura de la banda predictiva depende de $\varepsilon$, que se eligió a partir de la dispersión de los mismos conteos (sección~\ref{subsec:hiperparametros}); no es una prueba de calibración independiente.
+
+\guia[Opcional]{Estados no observados (mosquitos, susceptibles): en los datos combinados son sintéticos (sección~\ref{sec:datos}) y la red los reproduce con errores relativos menores que \qty{0.2}{\percent}, así que su reconstrucción no es un resultado. Por eso no hay figura de ellos; \texttt{comparison\_grid.png} los muestra si se quiere un apéndice.}
+
+\guia[Respaldo]{Las bandas de las figuras de \texttt{pipeline.py} (\texttt{z.png}, \texttt{y\_m1\_h.png}, \texttt{comparison\_grid.png}) son por cadena y solo epistémicas; la figura~\ref{fig:ajuste} junta las ocho cadenas y agrega la banda predictiva.}
+
+%%% --------------------------------------------------------------------------
 \subsection{Estimación de parámetros y de \texorpdfstring{$\Rcero$}{R0}}
-\guia{Figura con las bandas creíbles de $\beta_H(t)$, $\beta_M(t)$ y su producto, como la de $\beta(t)$ en la figura~7 de~\cite{zou2024neuraluq}, junto a las estimaciones constantes del manuscrito.
-Figura con $\mathcal{R}_0(t)$ y $\mathcal{R}_e(t)$ y la semana en que $\mathcal{R}_e$ cruza \num{1}.
-Tabla de las posteriores de $\theta$ y $p$ (media $\pm$ desviación estándar e intervalo creíble) para cada modelo.
-Correlación posterior entre las redes de $\beta_H$ y $\beta_M$ (identificabilidad).
-¿Coinciden los cambios de $\beta(t)$ con eventos conocidos (lluvias, campañas de control)?}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item Con la formulación actual no hay $\theta$ ni $p$ constantes: $p$ es fijo y $\theta(t)$ es una de las cinco funciones inferidas. La figura de parámetros debe incluir $\beta_H(t)$, $\beta_M(t)$, $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$, cada una con su valor de referencia (\texttt{\{nombre\}.png} y \texttt{functions\_summary.csv}).
-  \item $\mathcal{R}_0(t)$~\eqref{eq:R0t}: se calcula en \texttt{r\_zero.py} para cada muestra y cada instante de \texttt{t\_functions} (uno de cada \num{100} puntos de prueba, \texttt{function\_stride}); también se guardan $R_{0c}(t)$ y $R_{0h}(t)$. La figura \texttt{R\_0.png} muestra la media, la banda $\pm 2$ desviaciones, el valor con los parámetros de referencia y el promedio temporal de la media (\num{1.592} en la mejor corrida). Aclarar que ese promedio es solo un resumen y no el $\mathcal{R}_0$ del brote~\cite{bacaer2007approximation}.
-  \item $\mathcal{R}_e(t)$ todavía no se calcula en geo\_stego\_py. Para obtenerlo, en \texttt{basic\_reproduction\_number} se sustituyen $N_S$, $N_{S_{-1}}$ y $N_M^{\ast}$ por las muestras de $S(t)$, $S_{-1}(t)$ y $M_s(t)$. Decidir si se agrega.
-  \item Sugerencia de la guía original de la sección~\ref{subsec:bpinn}: contrastar $\mathcal{R}_e(t)$ con el $R_t$ estimado solo de la incidencia con EpiEstim~\cite{cori2013new}, que no depende del modelo mecanístico; si ambos cruzan \num{1} en semanas cercanas, es un argumento a favor del modelo. Requiere calcular primero $\mathcal{R}_e(t)$.
-  \item Interpretación de las variaciones: además de comparar $\beta_H(t)$ y $\beta_M(t)$ con eventos conocidos, discutir con cautela las de $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$ (cambios en la duración de la infección o en la proporción de casos graves); una variación también puede compensar errores del modelo o de los datos, y no solo reflejar un cambio real (sección~\ref{subsec:bpinn}, identificabilidad).
-  \item Identificabilidad: calcular las correlaciones posteriores entre las salidas de las redes, en particular $\beta_H$--$\beta_M$ y $\beta_H$--$\alpha_c$, y reportar también el producto $\beta_H(t)\beta_M(t)$.
-\end{itemize}}
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
-\begin{itemize}
-  \item Mejor corrida (job 2281742, \texttt{functions\_summary.csv}, media temporal de la media posterior y valor de referencia): $\beta_H$ \num{0.0485} (\num{0.0483}), $\beta_M$ \num{0.0406} (\num{0.0407}), $\alpha_c$ \num{1.789} (\num{1.726}), $\alpha_h$ \num{0.767} (\num{1.653}), $\theta$ \num{0.0200} (\num{0.0378}), $\mathcal{R}_0$ \num{1.592} (\num{1.616}).
-  \item $\theta$ y $\alpha_h$ quedan lejos de su referencia pero su cociente $\theta/(\alpha_h + \mu_H)$ no: \num{0.0251} frente a \num{0.0228}. Sus medias temporales por muestra tienen correlación \num{0.71}; la de $\beta_H$ y $\beta_M$ es \num{0.19}.
-  \item Las bandas de $\theta$ y $\alpha_h$ incluyen el desplazamiento de la cadena a lo largo de esa cresta (sección~\ref{sec:entrenamiento}), así que su ancho no es solo incertidumbre posterior.
+\label{subsec:resultados-parametros}
+
+\paragraph{Tasas de transmisión.}
+La figura~\ref{fig:tasas} muestra $\beta_H(t)$ y $\beta_M(t)$.
+Entre las semanas 35 y 50, donde está casi todo el brote, las dos medias son prácticamente constantes: $\beta_H$ entre \num{0.0480} y \num{0.0483}, y $\beta_M$ entre \num{0.0403} y \num{0.0407}, frente a los valores de referencia de \num{0.0483} y \num{0.0407}.
+En ese tramo las bandas son angostas, con anchos medios de \num{0.0048} y \num{0.0026}.
+Antes de la semana 35 las bandas se ensanchan, con anchos medios de \num{0.044} y \num{0.020}, y la media de $\beta_H$ sube hasta \num{0.061} en la semana 27: con pocos casos, los datos informan poco sobre las tasas de transmisión.
+Lo mismo ocurre, en menor grado, después de la semana 50.
+Los promedios temporales de $\beta_H$ y $\beta_M$ casi no están correlacionados entre las muestras (\num{-0.04}), así que los datos combinados separan las dos tasas.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/tasas_transmision.pdf}
+  \caption{Tasas de transmisión $\beta_H(t)$ y $\beta_M(t)$ de la B-PINN (ocho cadenas): media posterior y banda creíble del \qty{95}{\percent}, con los valores constantes de referencia del cuadro~\ref{tab:parametros}.}
+  \label{fig:tasas}
+\end{figure}
+
+Que la B-PINN encuentre tasas constantes, iguales a las de referencia, no indica que la transmisión real haya sido constante.
+Los diez estados sintéticos de los datos combinados son una solución del modelo con esas tasas constantes (sección~\ref{subsec:linea-base-constantes}), y son ellos los que separan $\beta_H$ de $\beta_M$.
+El resultado muestra que la B-PINN recupera las tasas con que se generaron esos estados y que no introduce variaciones que los datos no piden; no permite saber si la transmisión cambió durante el brote.
+
+\paragraph{Constantes.}
+El cuadro~\ref{tab:pinn-bpinn} da las posteriores de las tres constantes.
+La tasa de recuperación de la fiebre clásica queda en $\alpha_c = \num{1.720 \pm 0.021}$, frente a la referencia de \num{1.726}, aunque su $\widehat{R}$ todavía es de \num{1.39}.
+De la FHD solo queda determinado el cociente $\theta/(\alpha_h + \mu_H) = \num{0.0207 \pm 0.0042}$, frente a \num{0.0228}; $\theta$ y $\alpha_h$ por separado recorren la cresta de la sección~\ref{subsec:convergencia}, con $\alpha_h$ de \num{0.30} a \num{3.63}, y no se reportan como estimaciones.
+
+\paragraph{Número reproductivo básico.}
+La figura~\ref{fig:rcero} muestra $\Rcero(t)$~\eqref{eq:R0t} y su componente hemorrágica $R_{0h}(t)$.
+Como $\Rcero(t)$ se calcula con $\beta_H(t)$ y $\beta_M(t)$, tiene la misma forma: entre las semanas 35 y 50 su media va de \num{1.611} a \num{1.620}, con una banda de ancho medio \num{0.097}, y antes de la semana 35 la banda se ensancha, con un ancho medio de \num{0.76}.
+Su promedio temporal es $\Rcero = \num{1.625 \pm 0.062}$ ($\widehat{R} = \num{1.05}$, ESS \num{140}), frente a \num{1.616} con los parámetros de referencia.
+$\Rcero(t)$ queda por encima de 1 en todas las muestras salvo en el \qty{0.06}{\percent} de los pares de muestra e instante, todos antes de la semana 31, donde la banda es más ancha.
+Ese promedio temporal es solo un resumen de $\Rcero(t)$, que congela los parámetros en cada instante, y no el número reproductivo del brote~\cite{bacaer2007approximation}.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/r_cero.pdf}
+  \caption{Número reproductivo básico $\Rcero(t)$ y su componente hemorrágica $R_{0h}(t)$~\eqref{eq:R0t} de la B-PINN (ocho cadenas): media posterior y banda creíble del \qty{95}{\percent}, con el valor de los parámetros de referencia.}
+  \label{fig:rcero}
+\end{figure}
+
+La componente hemorrágica es pequeña: $R_{0h} = \num{0.094 \pm 0.010}$ ($\widehat{R} = \num{1.04}$, ESS \num{165}), frente a \num{0.0995}.
+Como $\Rcero^2 = R_{0c}^2 + R_{0h}^2$~\eqref{eq:R0}, la FHD aporta en promedio el \qty{0.34}{\percent} de $\Rcero^2$, y $\Rcero$ es casi igual a $R_{0c}$.
+$R_{0h}$ depende de $\theta$ y $\alpha_h$ solo a través de su cociente, así que queda determinado aunque ellos no lo estén.
+
+\guia[Respaldo]{\begin{itemize}
+\item $\Rcero(t) < 1$: \num{57328} de los \num{89.6} millones de pares de muestra e instante, con $t$ de \num{27.0} a \num{30.5}; el mínimo es \num{0.69} (\texttt{report\_figures.py}).
+\item Comparar $\beta_H(t)$ y $\beta_M(t)$ con eventos conocidos (lluvias, campañas de control) no tiene sentido con estos datos: las tasas reproducen las constantes de los estados sintéticos. Requeriría la validación con datos generados con tasas variables (\todo{} de la sección~\ref{subsec:validacion-sintetica}) o datos reales de mosquitos.
+\item Con $\sigma_f = \num{2e-5}$ en $r_{Y_{-1}^{[h]}}$ (job 2313240), $\Rcero = \num{1.643 \pm 0.059}$ y el cociente \num{0.0203 \pm 0.0009}; no se usa aquí (sección~\ref{subsec:convergencia}).
 \end{itemize}}
 
-\subsection{Pronóstico}
-\guia{Desempeño al entrenar con datos hasta distintas semanas (antes del pico, en el pico y después).
-¿Se reduce la incertidumbre al agregar datos, como en la figura~6 de~\cite{zou2024neuraluq}?}
+%%% --------------------------------------------------------------------------
+\subsection{Comparación con las líneas de base}
+\label{subsec:comparacion}
 
-\subsection{Comparación con las líneas de base y entre modelos}
-\guia{Tabla: B-PINN con HMC frente a máxima verosimilitud y PINN determinista (métricas, estimaciones y tiempo de cómputo), para el modelo simplificado y para el completo.
-¿Qué aporta la cuantificación de incertidumbre que no aporta la máxima verosimilitud?
-¿Justifican los datos la complejidad del modelo completo?}
+El cuadro~\ref{tab:pinn-bpinn} compara la B-PINN con la PINN determinista.
+Las dos coinciden en $\beta_H$, $\beta_M$, $\alpha_c$, el cociente, $R_{0h}$ y $\Rcero$, y la PINN ajusta los datos algo mejor (MSE de \numrange{0.0142}{0.0145} frente a \num{0.0168}).
+Su costo es muy distinto: de 10 a \qty{14}{\minute} por réplica de la PINN, frente a 4.3 a \qty{6.2}{\hour} por cadena de HMC, con las ocho cadenas en paralelo.
+
+Lo que aporta la B-PINN es la incertidumbre.
+Da bandas para las curvas de casos, para $\beta_H(t)$, $\beta_M(t)$ y $\Rcero(t)$ y, con el ruido de los datos, una banda predictiva que contiene la mayoría de los conteos.
+Además muestra qué parámetros quedan indeterminados: las seis réplicas de la PINN coinciden en $\alpha_h \approx \num{1.22}$, mientras que las cadenas de HMC recorren valores de \num{0.30} a \num{3.63} con el mismo cociente (sección~\ref{subsec:pinn-determinista}).
+Ninguna de las dos estrategias resuelve la cresta; la B-PINN la hace visible.
+
+Frente al modelo de parámetros constantes de la sección~\ref{subsec:linea-base-constantes}, la B-PINN recupera sus valores: las tasas de transmisión son casi constantes e iguales a las de referencia (figura~\ref{fig:tasas}), y $\Rcero$ y $R_{0h}$ quedan a menos de una desviación posterior de los suyos.
+Como los estados sintéticos se generaron con ese modelo, esto es una prueba de recuperación y no una comparación entre modelos: con estos datos no se puede decidir si las tasas variables son necesarias.
+
+En el ajuste a los casos, con las métricas de la sección~\ref{subsec:metricas}, la solución con parámetros constantes tiene el mismo error $L^2$ relativo que la B-PINN para la FD, \num{0.30}, y uno mayor para la FHD, \num{0.32} frente a \num{0.24}; su pico de FHD cae en la semana 43, una semana después que el de los conteos.
+La diferencia en la FHD es consistente con la tolerancia de la ecuación de $Y_{-1}^{[h]}$: con $\sigma_f = \num{5e-4}$, la red de estados se acerca a los conteos de FHD más de lo que permite la solución de la EDO (sección~\ref{subsec:convergencia}), mientras que $Z$, impuesta con $\sigma_f = \num{2e-5}$, queda casi igual a la solución.
+
+\guia[Respaldo]{Línea de base de parámetros constantes: \texttt{report\_figures.py} usa $Z$ y $Y_{-1}^{[h]}$ de \texttt{data/synthetic\_cols.csv}, que es la solución de la EDO con los valores de referencia (sus otros diez estados son idénticos a los de \texttt{combined\_cols.csv}); pico de FD en la semana 42 con 309 casos y de FHD en la 43 con 49. La afirmación de que $Z$ ``queda casi igual a la solución'' se apoya en el mismo error $L^2$ (\num{0.296} en los dos) y en el pico (311 frente a 309 casos); no se calculó la diferencia punto a punto. Con $\sigma_f = \num{2e-5}$ también en $r_{Y_{-1}^{[h]}}$ (job 2313240), el MSE de los datos sube de \num{0.0168} a \num{0.0199} (sección~\ref{subsec:convergencia}): la red se aleja de los datos cuando la ecuación se impone con más fuerza.}

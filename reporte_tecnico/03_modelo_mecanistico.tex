@@ -2,53 +2,208 @@
 \section{Modelo mecanístico}
 \label{sec:modelo}
 
-\guia{(4 págs.) Sustituye a \emph{Ingeniería de características}: en una PINN, la ``física'' que se le da a la red es el equivalente de las características diseñadas.
-Dos modelos en orden de complejidad: primero el simplificado, que sirve para poner a punto la PINN, y después el completo de dos cepas.
-Material: \texttt{simplifiedModel.tex}, \texttt{twoStrainsModel.tex}, \texttt{tableParameters.tex} y \texttt{tbl\_parameters\_values.tex} del manuscrito base, y Feng y Velasco-Hernández~\cite{feng1997competitive}.}
+%%% BORRADOR v2 (2026-12-31; v2: (iii) coherente con 6.3, guías depuradas). v1 (2026-12-30). Fuentes: ode.py, r_zero.py y config.py de geo_stego_py (la fuente de verdad), el modelo (3.2)-(3.5) y la tabla 2 del PDF de 2026 del manuscrito base, y las hipótesis de la sección 1.2.
+%%% Reorganizada: se eliminó la subsección del modelo simplificado (no se usa) y se separaron ecuaciones, observación, R_0 y parámetros.
 
-\subsection{Hipótesis comunes y diagrama de flujo}
-\guia{Hipótesis compartidas: un año de dinámica, DENV-1 y DENV-2, ADE y fracción reportada $p$.
-Diagrama de compartimentos (TikZ) que distinga qué partes pertenecen solo al modelo completo.}
+\guia[Instrucción]{(4 págs.) Sustituye a \emph{Ingeniería de características} de la plantilla. Fuente de verdad: \texttt{ode.py}, \texttt{r\_zero.py} y \texttt{config.py} de \texttt{geo\_stego\_py}.}
 
-\subsection{Modelo simplificado}
-\guia{De \texttt{simplifiedModel.tex}: población humana constante, sin nacimientos ni muertes ($\mu_H = 0$), y una sola clase de recuperados.
-Sistema de EDO, fuerzas de infección y su $\Rcero$ en forma cerrada.
-Justificar por qué es razonable para un brote de un año.
-Revisar las erratas del manuscrito: en $\dot M_1$ aparece $-\mu_M M_s$ en lugar de $-\mu_M M_1$, y $B_{M_1}$ está definido dos veces.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn} (párrafo \emph{Caso del modelo simplificado}, eliminado):
-\begin{itemize}
-  \item En nuestros resultados no se usa el modelo simplificado, y la versión de 2026 del manuscrito base ya no lo incluye; solo aparece en \texttt{simplifiedModel.tex} de las fuentes de 2020. Decidir con el asesor si esta subsección se conserva (por ejemplo, solo como motivación) o se elimina, junto con los experimentos E1 y E2 y la comparación entre modelos del objetivo~(iv).
-  \item Si se conserva: la formulación B-PINN se aplicaría tomando $\mu_H = 0$ en $\mathbf{f}$ (desaparecen $\mu_H N_S$ y $\mu_H N_{S_{-1}}$) y quitando $N_S$, $N_{S_{-1}}$ y $\mu_H$ de $\boldsymbol{\eta}$; su $\Rcero$ es el límite $\mu_H \to 0$ del completo (Apéndice~A).
-  \item Erratas adicionales de \texttt{simplifiedModel.tex}: la fuerza de infección de $M_2$ incluye solo $Y_{-1}^{[h]}$, mientras que en el completo incluye $Y_{-1}^{[c]} + Y_{-1}^{[h]}$.
-\end{itemize}}
+En una PINN, el modelo mecanístico cumple el papel de la ingeniería de características: es el conocimiento del problema que se le da a la red, en forma de ecuaciones que sus salidas deben cumplir.
+Esta sección presenta ese modelo, un sistema de ecuaciones diferenciales ordinarias para la transmisión de dos serotipos del dengue entre mosquitos y humanos, y la manera de compararlo con los casos registrados.
+El tiempo se mide en semanas.
 
-\subsection{Modelo completo de dos cepas}
-\guia{De \texttt{twoStrainsModel.tex}: dinámica demográfica humana ($\mu_H$, $N_S$, $N_{S_{-1}}$), incidencias acumuladas $C^{[c]}$ y $C^{[h]}$, y $R_{0c}$, $R_{0h}$ y $\Rcero$.
-Señalar qué términos agrega respecto al simplificado.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item Población humana total: $N_H = N_S + N_{S_{-1}}$, con $N_S = \Lambda_S / \mu_H$ y $N_{S_{-1}} = \Lambda_{S_{-1}} / \mu_H$; con los valores del Apéndice~B, unos \num{37410} habitantes.
-  \item Conservación: al sumar las ecuaciones humanas se obtiene $\dot N = \mu_H N_H - \mu_H N$ para $N = S + I_1 + I_2 + R_S + S_{-1} + Y_{-1}^{[c]} + Y_{-1}^{[h]} + R_{S_{-1}}$; como la población inicial está en equilibrio, $N(t) = N_H$ para todo $t$.
-  \item Se usa la versión del sistema con las dos clases de recuperados por separado, $R_S$ y $R_{S_{-1}}$, no la reducida con una sola clase $R$.
-  \item Población de mosquitos: al sumar las ecuaciones de los mosquitos se obtiene $\dot N_M = \Lambda_M - \mu_M N_M$ para $N_M = M_s + M_1 + M_2$. Con los valores del Apéndice~B, $N_M^{\ast} = \Lambda_M / \mu_M \approx \num{137767}$, y en los datos $N_M(0) = N_M^{\ast}$, así que la población de mosquitos empieza en equilibrio y es constante.
-  \item \textbf{Verificar} con el asesor: con los valores de la tabla del manuscrito, $N_M^{\ast} \approx \num{60500}$, mientras que $M_S(0) = \num{120000}$; con ellos la población de mosquitos no empezaría en equilibrio. Aclarar qué valores se reportan en el Apéndice~B.
-\end{itemize}}
+\subsection{Compartimentos y diagrama de flujo}
+\label{subsec:modelo-compartimentos}
+
+El modelo sigue las hipótesis de la sección~\ref{subsec:hipotesis}: un solo año de dinámica, dos serotipos (DENV-1 y DENV-2), inmunidad permanente al serotipo de la primera infección y FHD solo en una fracción de las reinfecciones con DENV-2.
+
+Los mosquitos se dividen en susceptibles, $M_s$, e infectados con DENV-1 o con DENV-2, $M_1$ y $M_2$.
+No hay clase de mosquitos recuperados, porque un mosquito infectado lo sigue estando el resto de su vida.
+Los mosquitos nacen susceptibles a la tasa $\Lambda_M$ y mueren a la tasa per cápita $\mu_M$.
+
+Los humanos forman dos grupos.
+El primero, $S$, nunca se ha infectado: la picadura de un mosquito infectado lo lleva a $I_1$ o a $I_2$, según el serotipo, y tras una duración media $1/\alpha_c$ pasa a la clase de recuperados $R_S$, inmune a ambos serotipos el resto del año.
+El segundo, $S_{-1}$, se infectó con DENV-1 en brotes anteriores, así que solo puede infectarse con DENV-2.
+Una fracción $\theta$ de esas reinfecciones desarrolla FHD y pasa a $Y_{-1}^{[h]}$, y el resto desarrolla FD y pasa a $Y_{-1}^{[c]}$; los superíndices $[c]$ y $[h]$ indican fiebre clásica y hemorrágica.
+Las duraciones medias de la infección son $1/\alpha_c$ y $1/\alpha_h$, y después ambas clases pasan a $R_{S_{-1}}$.
+Los humanos entran a $S$ y a $S_{-1}$ a las tasas $\Lambda_S$ y $\Lambda_{S_{-1}}$ y mueren a la tasa per cápita $\mu_H$ desde cualquier clase.
+El modelo no distingue entre infecciones sintomáticas y asintomáticas: ambas transmiten.
+
+Los mosquitos se infectan con DENV-1 al picar a una persona de $I_1$, y con DENV-2 al picar a una de $I_2$, $Y_{-1}^{[c]}$ o $Y_{-1}^{[h]}$.
+La figura~\ref{fig:diagrama-flujo} resume los flujos.
+
+\input{figuras/diagrama_flujo}
+
+\subsection{Ecuaciones del modelo}
+\label{subsec:modelo-ecuaciones}
+
+Sea $b$ el número de picaduras por mosquito por semana, $\beta_H$ la probabilidad de que la picadura de un mosquito infectado infecte a un humano susceptible y $\beta_M$ la probabilidad de que un mosquito susceptible se infecte al picar a un humano infectado.
+Si cada picadura cae sobre una persona elegida al azar de la población humana total $N_H$, las fuerzas de infección son
+\begin{equation}
+  A_X = \frac{\beta_M\, b}{N_H}\, X, \quad X \in \{I_1, I_2, Y_{-1}^{[c]}, Y_{-1}^{[h]}\},
+  \qquad
+  B_{M_i} = \frac{\beta_H\, b}{N_H}\, M_i, \quad i \in \{1, 2\}.
+  \label{eq:fuerzas}
+\end{equation}
+$A_X$ es la tasa a la que un mosquito susceptible se infecta por picar a personas de la clase $X$, y $B_{M_i}$ la tasa a la que una persona susceptible se infecta por las picaduras de los mosquitos de $M_i$.
+
+La dinámica de los mosquitos es
+\begin{equation}
+  \begin{aligned}
+    \frac{dM_s}{dt} &= \Lambda_M - A_\bullet M_s - \mu_M M_s, \\
+    \frac{dM_1}{dt} &= A_{I_1} M_s - \mu_M M_1, \\
+    \frac{dM_2}{dt} &= \bigl(A_{I_2} + A_{Y_{-1}^{[c]}} + A_{Y_{-1}^{[h]}}\bigr) M_s - \mu_M M_2,
+  \end{aligned}
+  \label{eq:modelo-mosquitos}
+\end{equation}
+con $A_\bullet = A_{I_1} + A_{I_2} + A_{Y_{-1}^{[c]}} + A_{Y_{-1}^{[h]}}$, y la de los humanos es
+\begin{equation}
+  \begin{aligned}
+    \frac{dS}{dt} &= \Lambda_S - (B_{M_1} + B_{M_2}) S - \mu_H S, \\
+    \frac{dI_1}{dt} &= B_{M_1} S - (\alpha_c + \mu_H) I_1, \\
+    \frac{dI_2}{dt} &= B_{M_2} S - (\alpha_c + \mu_H) I_2, \\
+    \frac{dR_S}{dt} &= \alpha_c (I_1 + I_2) - \mu_H R_S, \\
+    \frac{dS_{-1}}{dt} &= \Lambda_{S_{-1}} - \sigma B_{M_2} S_{-1} - \mu_H S_{-1}, \\
+    \frac{dY_{-1}^{[c]}}{dt} &= (1 - \theta)\, \sigma B_{M_2} S_{-1} - (\alpha_c + \mu_H) Y_{-1}^{[c]}, \\
+    \frac{dY_{-1}^{[h]}}{dt} &= \theta\, \sigma B_{M_2} S_{-1} - (\alpha_h + \mu_H) Y_{-1}^{[h]}, \\
+    \frac{dR_{S_{-1}}}{dt} &= \alpha_c Y_{-1}^{[c]} + \alpha_h Y_{-1}^{[h]} - \mu_H R_{S_{-1}}.
+  \end{aligned}
+  \label{eq:modelo-humanos}
+\end{equation}
+El parámetro $\sigma$ multiplica la fuerza de infección de DENV-2 sobre $S_{-1}$: mide la susceptibilidad a DENV-2 de quien ya tuvo DENV-1 respecto a la de quien nunca se ha infectado, y un valor mayor que uno correspondería al aumento de susceptibilidad de la hipótesis ADE.
+
+\paragraph{Poblaciones totales.}
+Al sumar las ecuaciones de~\eqref{eq:modelo-mosquitos}, la población de mosquitos $N_M = M_s + M_1 + M_2$ cumple $dN_M/dt = \Lambda_M - \mu_M N_M$, cuyo equilibrio es $N_M^{\ast} = \Lambda_M / \mu_M$.
+Del mismo modo, las clases que vienen de $S$ suman $N_S = S + I_1 + I_2 + R_S$, con equilibrio $\Lambda_S/\mu_H$, y las que vienen de $S_{-1}$ suman $N_{S_{-1}} = S_{-1} + Y_{-1}^{[c]} + Y_{-1}^{[h]} + R_{S_{-1}}$, con equilibrio $\Lambda_{S_{-1}}/\mu_H$.
+La población humana total, $N = N_S + N_{S_{-1}}$, cumple $dN/dt = \Lambda_S + \Lambda_{S_{-1}} - \mu_H N$.
+Si las poblaciones empiezan en equilibrio, como en este trabajo, se mantienen constantes: $N(t) = N_H = (\Lambda_S + \Lambda_{S_{-1}})/\mu_H$ y $N_M(t) = N_M^{\ast}$ para todo $t$.
+Con los valores del cuadro~\ref{tab:parametros}, $N_H \approx \num{37410}$ personas y $N_M^{\ast} \approx \num{137767}$ mosquitos.
+En la B-PINN, la conservación de $N$ se impone como una ecuación más (sección~\ref{subsec:bpinn}).
+
+La esperanza de vida humana, $1/\mu_H$, es de unos 70 años, así que en un año los nacimientos y las muertes humanas casi no cambian la dinámica.
+Se conservan porque dan un equilibrio libre de enfermedad bien definido, sobre el que se calcula $\Rcero$ (sección~\ref{subsec:modelo-r0}).
 
 \subsection{Modelo de observación}
-\guia{Cómo se relacionan los estados con los casos reportados: incidencia acumulada, fracción reportada $p$ y verosimilitud de Poisson (manuscrito) frente a la aproximación gaussiana (la que admite NeuralUQ).
-Esta decisión afecta las secciones~\ref{sec:linea-base} y~\ref{sec:modelo-propuesto}.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item Observable de los casos clásicos reportados: $\dot Z = p\,\bigl(\dot I_1 + \dot I_2 + \dot Y_{-1}^{[c]}\bigr)$ con $Z(0) = p\,\bigl(I_1 + I_2 + Y_{-1}^{[c]}\bigr)(0)$, de modo que $Z = p\,\bigl(I_1 + I_2 + Y_{-1}^{[c]}\bigr)$ es la prevalencia reportada, no la incidencia acumulada.
-\end{itemize}}
+\label{subsec:modelo-observacion}
+
+Los datos no son los estados del modelo, sino casos registrados (sección~\ref{sec:datos}).
+Como la mayoría de las infecciones no se registra (sección~\ref{subsec:hipotesis}), los casos de FD se comparan con una fracción $p$ de las personas con fiebre clásica, que se agrega al modelo como un estado más, $Z$:
+\begin{equation}
+  \frac{dZ}{dt} = p \left( \frac{dI_1}{dt} + \frac{dI_2}{dt} + \frac{dY_{-1}^{[c]}}{dt} \right),
+  \qquad
+  Z(0) = p \bigl( I_1 + I_2 + Y_{-1}^{[c]} \bigr)(0).
+  \label{eq:modelo-Z}
+\end{equation}
+Por lo tanto, $Z = p\,(I_1 + I_2 + Y_{-1}^{[c]})$ en todo instante: es el número de personas con FD que se registrarían, y no una incidencia acumulada.
+Los casos de FHD se comparan directamente con $Y_{-1}^{[h]}$, el número de personas con FHD en cada instante, sin fracción de registro.
+En ambos casos el dato es el conteo semanal dividido entre siete, colocado a la mitad de su semana (sección~\ref{subsec:datos-preprocesamiento}).
+
+Con~\eqref{eq:modelo-Z}, el vector de estados tiene doce componentes: los once compartimentos de~\eqref{eq:modelo-mosquitos} y~\eqref{eq:modelo-humanos} y el observable $Z$.
+Para conteos sería natural una verosimilitud de Poisson; este trabajo usa una gaussiana, que es la que admite NeuralUQ (sección~\ref{subsec:bpinn}).
+
+\subsection{Número reproductivo básico}
+\label{subsec:modelo-r0}
+
+El equilibrio libre de enfermedad del modelo es
+\[
+  \bigl(M_s, M_1, M_2, S, I_1, I_2, R_S, S_{-1}, Y_{-1}^{[c]}, Y_{-1}^{[h]}, R_{S_{-1}}\bigr)
+  = \bigl(N_M^{\ast}, 0, 0, N_S, 0, 0, 0, N_{S_{-1}}, 0, 0, 0\bigr),
+\]
+con $N_S = \Lambda_S/\mu_H$ y $N_{S_{-1}} = \Lambda_{S_{-1}}/\mu_H$.
+Con el operador de siguiente generación~\cite{feng1997competitive,vandendriessche2002reproduction} (Apéndice~A) se obtienen
+\begin{equation}
+  \begin{aligned}
+    R_{0c}^2 &= \frac{\beta_M\, b\, N_M^{\ast}}{\mu_M N_H} \cdot
+      \frac{\beta_H\, b\, \bigl(N_S + (1 - \theta)\,\sigma N_{S_{-1}}\bigr)}{(\alpha_c + \mu_H) N_H}, \\
+    R_{0h}^2 &= \frac{\beta_M\, b\, N_M^{\ast}}{\mu_M N_H} \cdot
+      \frac{\beta_H\, b\, \theta\, \sigma N_{S_{-1}}}{(\alpha_h + \mu_H) N_H}, \\
+    \Rcero &= \sqrt{R_{0c}^2 + R_{0h}^2}.
+  \end{aligned}
+  \label{eq:R0}
+\end{equation}
+Cada producto es igual al número de mosquitos que infecta una persona infectada durante su periodo infeccioso, $1/(\alpha + \mu_H)$, multiplicado por el número de personas que infecta un mosquito infectado durante su vida, $1/\mu_M$, con FD en $R_{0c}$ y con FHD en $R_{0h}$; la fórmula agrupa los factores de otra manera, pero el producto es el mismo.
+La raíz cuadrada promedia las dos etapas del ciclo humano--mosquito--humano.
+Así, $R_{0c}$ y $R_{0h}$ miden cuánto aporta cada tipo de fiebre a la transmisión, y $\Rcero$ la transmisión total.
+
+Como solo DENV-2 infecta a $S_{-1}$, $\Rcero$ coincide con el número reproductivo de DENV-2, que es mayor que el de DENV-1; el de DENV-1 resulta de quitar los términos con $N_{S_{-1}}$ en~\eqref{eq:R0}.
+Si $\Rcero > 1$, el equilibrio libre de enfermedad es inestable y un brote puede crecer~\cite{vandendriessche2002reproduction}.
+En la sección~\ref{subsec:bpinn}, \eqref{eq:R0} se evalúa con las tasas de transmisión de cada instante para obtener $\Rcero(t)$.
 
 \subsection{Parámetros e identificabilidad}
-\guia{Qué parámetros se fijan con la literatura (tabla completa en el Apéndice~B) y cuáles se infieren en cada modelo: $\beta_H(t)$ y $\beta_M(t)$ como funciones del tiempo, y $\theta$ y $p$ como constantes.
-Justificarlo con los perfiles de verosimilitud del manuscrito base y con Kharazmi et al.~\cite{kharazmi2021identifiability}, que estudian precisamente parámetros variables en el tiempo en modelos epidemiológicos.
-Explicar que con datos solo de humanos se identifica sobre todo el producto $\beta_H\beta_M$, y que el modelo de tasas constantes del manuscrito es un caso particular.
-\textbf{Verificar}: en el manuscrito, $\beta_H = \num{0.95}$ en la tabla de valores contra el rango $(0, \num{0.05}]$ en la de parámetros.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item En nuestros resultados se infieren cinco parámetros, todos como funciones del tiempo: $\beta_H(t)$, $\beta_M(t)$, $\alpha_c(t)$, $\alpha_h(t)$ y $\theta(t)$. Ninguno se infiere como constante.
-  \item Se fijan con los valores del Apéndice~B: $b$, $\mu_M$, $\Lambda_M$, $\sigma$, $p$, $\mu_H$, $\Lambda_S$ y $\Lambda_{S_{-1}}$ (de estos dos últimos salen $N_S$ y $N_{S_{-1}}$).
+\label{subsec:modelo-parametros}
+
+El cuadro~\ref{tab:parametros} lista los parámetros del modelo.
+Este trabajo infiere cinco: las tasas de transmisión $\beta_H$ y $\beta_M$, como funciones del tiempo, y las tasas de recuperación $\alpha_c$ y $\alpha_h$ y la fracción $\theta$, como constantes.
+Los demás se fijan.
+
+\begin{table}[htb]
+  \centering
+  \small
+  \caption{Parámetros del modelo~\eqref{eq:modelo-mosquitos}--\eqref{eq:modelo-Z}.
+  Los valores son los de un ajuste previo del modelo con parámetros constantes a los casos de 2010, el mismo que genera los estados sintéticos de los datos (sección~\ref{subsec:linea-base-constantes}); para los parámetros inferidos son solo valores de referencia.
+  Los rangos y las fuentes están en el Apéndice~B.}
+  \label{tab:parametros}
+  \begin{tabular}{l p{6.0cm} r l l}
+    \hline
+    Símbolo & Significado & Valor & Unidades & En este trabajo \\
+    \hline
+    $\beta_H$ & Probabilidad de infección de un humano por picadura de un mosquito infectado & \num{0.0483} & --- & Inferido, $\beta_H(t)$ \\
+    $\beta_M$ & Probabilidad de infección de un mosquito al picar a un humano infectado & \num{0.0407} & --- & Inferido, $\beta_M(t)$ \\
+    $\alpha_c$ & Tasa de recuperación de la FD & \num{1.726} & semana$^{-1}$ & Inferido, constante \\
+    $\alpha_h$ & Tasa de recuperación de la FHD & \num{1.653} & semana$^{-1}$ & Inferido, constante \\
+    $\theta$ & Fracción de las reinfecciones con DENV-2 que desarrolla FHD & \num{0.0378} & --- & Inferido, constante \\
+    $b$ & Picaduras por mosquito & \num{16.53} & semana$^{-1}$ & Fijo \\
+    $\Lambda_M$ & Nacimientos de mosquitos & \num{60065} & semana$^{-1}$ & Fijo \\
+    $\mu_M$ & Tasa de mortalidad de los mosquitos & \num{0.436} & semana$^{-1}$ & Fijo \\
+    $\Lambda_S$ & Entrada de humanos a $S$ & \num{9.185} & semana$^{-1}$ & Fijo \\
+    $\Lambda_{S_{-1}}$ & Entrada de humanos a $S_{-1}$ & \num{1.028} & semana$^{-1}$ & Fijo \\
+    $\mu_H$ & Tasa de mortalidad humana & \num{2.73e-4} & semana$^{-1}$ & Fijo \\
+    $\sigma$ & Susceptibilidad relativa a DENV-2 de los inmunes a DENV-1 & \num{0.950} & --- & Fijo \\
+    $p$ & Fracción registrada de los casos de FD & \num{0.0226} & --- & Fijo \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Que un parámetro pueda estimarse no depende solo del método, sino de cuánto informan los datos sobre él~\cite{kharazmi2021identifiability}.
+En este modelo hay cuatro problemas de identificabilidad que se conocen de antemano:
+\begin{enumerate}[(i)]
+  \item $b$ solo aparece multiplicado por $\beta_H$ o por $\beta_M$ en~\eqref{eq:fuerzas}, así que no puede estimarse junto con ellas: se fija, y las $\beta$ estimadas son condicionales a su valor.
+  \item En la fase de crecimiento del brote y en~\eqref{eq:R0}, $\beta_H$ y $\beta_M$ actúan sobre todo a través de su producto; separarlas requiere información sobre los mosquitos.
+  \item En la ecuación de $Y_{-1}^{[h]}$ en~\eqref{eq:modelo-humanos}, las reinfecciones entran con $\theta$ y salen con $\alpha_h + \mu_H$.
+  El cociente $\theta/(\alpha_h + \mu_H)$ es la fracción de las reinfecciones que desarrolla FHD multiplicada por la duración media de la FHD, $1/(\alpha_h + \mu_H)$: es el tiempo esperado que cada reinfección con DENV-2 pasa en $Y_{-1}^{[h]}$.
+  La FHD dura unos días ($1/\alpha_h \approx \num{0.6}$ semanas con el valor del cuadro~\ref{tab:parametros}), mientras que el brote cambia en semanas, de modo que $Y_{-1}^{[h]}$ sigue casi al instante a las reinfecciones que entran:
+  \[
+    Y_{-1}^{[h]}(t) \approx \frac{\theta}{\alpha_h + \mu_H}\, \sigma B_{M_2}(t)\, S_{-1}(t).
+  \]
+  Así, los casos de FHD determinan sobre todo el cociente: muchos casos breves y pocos casos largos producen la misma curva.
+  La aproximación no es exacta: con un $\alpha_h$ menor, el pico de FHD es más bajo, más tardío y con una cola más larga.
+  Esa diferencia de forma abarca varias semanas, así que los conteos semanales la registran igual que lo harían conteos diarios; pero esa información solo llega a $\theta$ y $\alpha_h$ si la ecuación de $Y_{-1}^{[h]}$ se impone con poca tolerancia, y aun así, con estos datos, no basta para separarlos (sección~\ref{subsec:convergencia}).
+  La falta de identificabilidad es práctica, no estructural: con datos exactos y la ecuación cumplida exactamente, la forma de la curva separaría a $\theta$ de $\alpha_h$.
+  En~\eqref{eq:R0}, $R_{0h}$ depende de $\theta$ y $\alpha_h$ solo a través del cociente, y $R_{0c}$ depende de $\theta$ solo a través de $1 - \theta$, que cambia poco porque $\theta$ es pequeña; por eso $R_{0h}$ y $\Rcero$ pueden estimarse aunque cada factor quede indeterminado.
+  \item La fracción registrada $p$ y el tamaño de la epidemia se compensan: con un $p$ menor, los mismos casos registrados corresponden a más infecciones y a tasas de transmisión mayores. Por eso $p$ se fija.
+\end{enumerate}
+Inferir $\beta_H$ y $\beta_M$ como funciones del tiempo (sección~\ref{subsec:bpinn}) agrega flexibilidad y, con ella, dos riesgos más.
+Las tasas de transmisión y de recuperación pueden compensarse: aumentar $\beta_H(t)$ y $\alpha_c$ en la misma proporción deja casi igual a $R_{0c}(t)$, y lo que distingue a $\alpha_c$ es la duración de la infección, es decir, el flujo de los infectados hacia los recuperados.
+Además, con unas pocas decenas de semanas de datos reales, funciones libres pueden absorber casi cualquier forma de la curva y confundirse con parámetros fijos, como $p$, o entre sí; las redes pequeñas y la priori centrada en un modelo de parámetros constantes limitan este efecto, y fuera de la ventana de los datos las redes solo siguen su priori.
+En los datos combinados de este trabajo, los estados de mosquitos y de recuperados son sintéticos (sección~\ref{sec:datos}), así que la separación de $\beta_H$ y $\beta_M$ que pide~(ii) y la de transmisión y recuperación las aporta esa solución sintética, no los casos reales.
+Por eso solo las tasas de transmisión se infieren como funciones: con $\alpha_c$, $\alpha_h$ y $\theta$ también como funciones del tiempo, ni siquiera el cociente de~(iii) quedaba determinado y el muestreo no convergía (sección~\ref{subsec:convergencia}).
+Los resultados de la sección~\ref{sec:desempeno} muestran cuáles de estos problemas se presentan en la práctica.
+
+\guia[Pendiente]{\begin{itemize}
+\item Confirmar con el asesor que se omite el modelo simplificado de \texttt{simplifiedModel.tex} (2020; sin demografía humana y con una sola clase de recuperados): no se usa en \texttt{geo\_stego\_py} y la versión de 2026 del manuscrito ya no lo incluye. Sus erratas, por si se retoma: en $\dot M_1$ aparece $-\mu_M M_s$ en lugar de $-\mu_M M_1$, $B_{M_1}$ está definido dos veces y la fuerza de infección de $M_2$ incluye solo $Y_{-1}^{[h]}$.
+\item Diferencias con el manuscrito (PDF de 2026), que este texto resuelve a favor del código de \texttt{geo\_stego\_py} (\texttt{ode.py}):
+  \begin{itemize}
+    \item Ecuación~(3.6): $dZ/dt = p\,(I_1 + I_2 + Y_{-1}^{[c]})$; el código usa~\eqref{eq:modelo-Z}, con las derivadas. Después de~(3.4), el manuscrito define además incidencias acumuladas $CI^{[c]}$ y $CI^{[h]}$ (con la errata $CI^{[h]}(0)$ por $CI^{[c]}(0)$), que el código no usa.
+    \item Su diagrama de flujo (figura~1) intercambia $\theta$ y $1 - \theta$, escribe $B_{M_1}$ en lugar de $B_{M_2}$ en las flechas de $S_{-1}$ y $\mu_H S$ en lugar de $\mu_H S_{-1}$, y no tiene las clases de recuperados. La figura~\ref{fig:diagrama-flujo} sigue el código.
+    \item Su tabla de parámetros da $N_H = \num{283493}$ (INEGI); en el código, $N_H = (\Lambda_S + \Lambda_{S_{-1}})/\mu_H \approx \num{37410}$. \textbf{Verificar} con el asesor qué población representa el modelo.
+    \item Con los valores de la tabla del manuscrito, $N_M^{\ast} \approx \num{60500}$, mientras que $M_S(0) = \num{120000}$; con los del cuadro~\ref{tab:parametros}, los datos empiezan en $N_M^{\ast} \approx \num{137767}$.
+    \item Su tabla da $\beta_H$ y $\beta_M$ en $(0, \num{0.05}]$, pero su tabla de valores usa $\beta_H = \num{0.95}$; ese \num{0.95} es el valor inicial de $\bar\beta_H$ en \texttt{geo\_stego\_py} (sección~\ref{sec:entrenamiento}).
+  \end{itemize}
+\item Modelo de observación: el usuario confirmó (2026-12-31) que $Y_{-1}^{[h]}$ es el número de casos de FHD en un instante dado, no una suma acumulada (la acumulada se puede calcular si hace falta). \textbf{Verificar} con el asesor la comparación con los datos: $Z$ y $Y_{-1}^{[h]}$ son prevalencias (personas infectadas en un instante), pero se comparan con conteos semanales de casos nuevos divididos entre siete (casos nuevos por día). Las dos cantidades coinciden solo si la duración media de la infección es de un día; con $1/\alpha_c \approx 4$ días, la prevalencia sería unas cuatro veces la incidencia diaria. El ajuste que generó los datos sintéticos usa la misma convención, así que el modelo es coherente con sus datos, pero los valores de $p$ y de las $\beta$ dependen de ella. Alternativa: comparar con incidencias acumuladas, como $CI^{[c]}$ y $CI^{[h]}$. El manuscrito de 2026 (pág.~13, ec.~(6.1), en un borrador de su sección de análisis de datos) propone justamente una observación de Poisson independiente cuya media es la incidencia de cada intervalo, $\int_{t_i}^{t_{i+1}} \theta\sigma B_{M_2} S_{-1}\,ds$ para la FHD; no se cita en el texto oficial porque el reporte no remite al manuscrito.
+\item También es una hipótesis que todos los casos de FHD se registran (no hay fracción $p$ para $Y_{-1}^{[h]}$). Justificarla (son casos graves; el \qty{41}{\percent} se hospitalizó, sección~\ref{sec:datos}) o decir que es una limitación.
+\item Perfiles de verosimilitud del manuscrito para justificar qué parámetros se fijan: no están en el PDF de 2026; si no se consiguen, la justificación queda en los problemas (i)--(iv) y en los resultados de la sección~\ref{sec:desempeno}.
+\end{itemize}}
+
+\guia[Respaldo]{\begin{itemize}
+\item Fuente de lo que dice el problema (iii) sobre conteos diarios y semanales: \texttt{results/factibilidad\_conteos\_diarios} de \texttt{geo\_stego\_py} (EDO con los parámetros de referencia, siete puntos de la cresta, $\sqrt{2\,\mathrm{KL}}$ de Poisson): la distinción es la misma con conteos diarios y semanales (menos de \qty{1}{\percent} de diferencia), y con la EDO exacta los conteos semanales ya distinguirían $\alpha_h \le \num{0.8}$ de la referencia.
+\item Apéndice~B escrito (2026-12-31) con las fuentes leídas (Yasuno y Tonn 1970, Pinho et al.\ 2010, Feng y Velasco-Hernández 1997, Balmaseda et al.\ 2006, Chastel 2011); Yang et al.\ (2009) no se cita (ver la guía del apéndice). Procedencia de los rangos (historia de git de \texttt{DengueProyect} y de \texttt{Two-Strains-Dengue-HMS-Model}): ya estaban en la tabla de parámetros desde la primera versión del manuscrito (commit \texttt{4b8872f}, 2018-05-09), en unidades diarias y con las mismas citas: $b \in [1.48, 4.77]$ ``meals per day'' (Yasuno), $\mu_M \in [0.036, 0.109]$ por día (Yang), $\alpha \in [0.083, 0.25]$ por día (Pinho). El commit \texttt{3191b2f} (2020-03-20) los pasó a semanas multiplicando por 7. La búsqueda de 2026 (\texttt{sample\_model\_parameters}, comentario ``Table 2 in DengueProyect.pdf'') los usa como distribución de propuesta uniforme; el ajuste da un solo punto dentro de ellos (los valores del cuadro~\ref{tab:parametros}) y no modifica los rangos. La búsqueda de 2019 (commit \texttt{cdc3c0a}) usaba otros rangos, no los de la tabla. Origen de los valores: la mejor muestra de la búsqueda estocástica de \texttt{Two-Strains-Dengue-HMS-Model} (rama \texttt{fix-duplicated-cases}, \texttt{parameters\_20261210T061004.json}), ajustada a los conteos corregidos de 2010.
 \end{itemize}}

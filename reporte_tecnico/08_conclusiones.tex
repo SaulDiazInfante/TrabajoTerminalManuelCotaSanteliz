@@ -1,15 +1,81 @@
 %%% ==========================================================================
 \section{Conclusiones}
 \label{sec:conclusiones}
+%%% BORRADOR v3 (2027-01-01; v3: recortada, sin las limitaciones de identificabilidad y costo, que ya están en las respuestas). BORRADOR v2 (2026-12-31; v2: limitación de parámetros fijos, guías tipadas y revisadas). v1 (2026-12-31). Respuestas con las cifras de la sección 7 (job 2309936, ocho cadenas) y de la sección 6.3 (convergencia; job 2313240 para la cresta).
 
-\guia{(1 pág.) Responder una por una las preguntas de la sección~\ref{sec:contexto}.
-Después, limitaciones (identificabilidad, aproximación gaussiana del conteo, costo de HMC y calidad de los datos) y trabajo futuro: explicar $\beta(t)$ con covariables (temperatura, lluvia, índices entomológicos), verosimilitud de Poisson, otros métodos de inferencia, otros brotes y la componente georreferenciada de la propuesta original.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\guia[Instrucción]{(1 pág.) Responder una por una las preguntas de la sección~\ref{subsec:objetivos}; después, limitaciones y trabajo futuro. Todas las cifras de esta sección vienen de las secciones~\ref{sec:entrenamiento} y~\ref{sec:desempeno}; si cambian allá, cambiarlas aquí.}
+
+Este trabajo ajustó una PINN bayesiana, muestreada con HMC, al modelo de dos cepas con los casos de FD y de FHD del brote de Hermosillo de 2010.
+Las respuestas a las preguntas de la sección~\ref{subsec:objetivos} son las siguientes.
+
+\paragraph{(i) Ajuste de la FD y la FHD.}
+Sí: con un solo conjunto de parámetros, la B-PINN ajusta a la vez los dos tipos de casos.
+La media posterior reproduce el pico en la semana 42 y la forma general del brote, aunque subestima su altura, en un \qty{4}{\percent} para la FD y en un \qty{15}{\percent} para la FHD, y no sigue las oscilaciones de una semana a otra.
+La banda predictiva contiene 22 de los 26 conteos de FD y 25 de los 26 de FHD, pero no es una validación independiente: 23 de las 26 semanas entran en la verosimilitud, y el nivel de ruido se eligió con los mismos conteos.
+Que el modelo ajuste los dos tipos de casos es compatible con las hipótesis de la sección~\ref{subsec:hipotesis}, pero no las pone a prueba, porque ningún modelo alternativo se ajustó a los mismos datos.
+
+\paragraph{(ii) Parámetros.}
+Entre las semanas 35 y 50, donde está casi todo el brote, $\beta_H(t)$ y $\beta_M(t)$ son prácticamente constantes e iguales a los valores de referencia, \num{0.048} y \num{0.041}, con bandas angostas; al inicio de la ventana, con pocos casos, quedan mal determinadas.
+Ese resultado no indica que la transmisión haya sido constante: los diez estados no observados de los datos son una solución del modelo con tasas constantes, y la B-PINN recupera esas tasas.
+La tasa de recuperación de la fiebre clásica queda determinada, $\alpha_c = \num{1.720 \pm 0.021}$, aunque sus cadenas mezclan lentamente ($\widehat{R} = \num{1.39}$).
+De la FHD, los datos determinan el cociente $\theta/(\alpha_h + \mu_H) = \num{0.0207 \pm 0.0042}$, pero no $\theta$ ni $\alpha_h$ por separado: las cadenas recorren una cresta en la que $\alpha_h$ va de \num{0.30} a \num{3.63}, y que no desaparece al imponer con menos tolerancia la ecuación de $Y_{-1}^{[h]}$ (sección~\ref{subsec:convergencia}).
+Con estos datos, la fracción de reinfecciones que desarrolla FHD y la duración de la FHD solo se pueden estimar juntas.
+
+\paragraph{(iii) Número reproductivo básico.}
+$\Rcero(t)$ hereda la forma de las tasas de transmisión: entre las semanas 35 y 50 se mantiene entre \num{1.61} y \num{1.62}, y su promedio temporal es \num{1.625 \pm 0.062}, frente a \num{1.616} con los parámetros de referencia.
+La componente hemorrágica, $R_{0h} = \num{0.094 \pm 0.010}$, que solo depende del cociente y por eso queda determinada, aporta el \qty{0.34}{\percent} de $\Rcero^2$: la transmisión la sostiene la fiebre clásica.
+
+\paragraph{(iv) Aporte de la B-PINN.}
+Frente a la PINN determinista, la B-PINN da las mismas estimaciones puntuales a un costo mucho mayor: de 4.3 a \qty{6.2}{\hour} por cadena, frente a 10 a \qty{14}{\minute} por réplica.
+A cambio, da bandas para las curvas de casos, para las tasas de transmisión y para $\Rcero(t)$, y muestra qué parámetros no quedan determinados: las réplicas de la PINN coinciden en un solo valor de $\alpha_h$, mientras que las cadenas recorren toda la cresta.
+Frente a la línea de base de parámetros constantes, la B-PINN recupera sus parámetros y ajusta mejor la FHD (error $L^2$ relativo de \num{0.24} frente a \num{0.32}), con el mismo error para la FD.
+Como los estados no observados se generaron con ese modelo, esta comparación es una prueba de recuperación, no una comparación entre modelos.
+
+\paragraph{Convergencia.}
+Comprobar que las cadenas convergieron fue la parte más costosa del trabajo.
+Ni la matriz de masa adaptada ni el punto inicial en la PINN bastaron; el cambio decisivo fue triplicar la longitud de las trayectorias, y pasar de tres a ocho cadenas mostró que la cresta de $\theta$ y $\alpha_h$ era mucho más larga de lo que parecía.
+Con la configuración final, las cantidades que se reportan tienen $\widehat{R}$ de \numrange{1.04}{1.09}, por debajo del umbral clásico de \num{1.1} pero no del de \num{1.01}, y tamaños de muestra efectivos de 63 a \num{165}, por debajo del valor recomendado de \num{400}.
+
+\subsection{Limitaciones}
+\label{subsec:limitaciones}
+
 \begin{itemize}
-  \item La verosimilitud de los datos supone errores independientes en los $N_u = \num{10000}$ puntos, pero los $Z$ y $Y_{-1}^{[h]}$ reales vienen de unas 26 semanas de conteos interpolados, así que cientos de puntos provienen del mismo conteo semanal. Esto sobrestima la información de los datos y tiende a subestimar la incertidumbre.
-  \item La verosimilitud es gaussiana y su desviación no se deriva del ruido de conteo; una verosimilitud de Poisson (como la del manuscrito base) queda como trabajo futuro.
-  \item Con datos reales únicamente (sin estados sintéticos de mosquitos ni de recuperados), $\beta_H$ y $\beta_M$ solo quedarían determinadas a través de su producto, y las tasas de transmisión podrían compensarse con las de recuperación. Una alternativa más parsimoniosa es una sola modulación común, $\beta_H(t) = \bar\beta_H\,\kappa(t)$ y $\beta_M(t) = \bar\beta_M\,\kappa(t)$, con $\kappa$ una red bayesiana, que se interpreta como la estacionalidad de la actividad del vector (experimento E7 de la guía original); no está implementada.
-  \item Convergencia: la mejor corrida es una sola cadena de \num{4000} muestras que todavía se desplaza a lo largo de la cresta $\theta/(\alpha_h + \mu_H)$, y la de \num{10000} muestras saltó a un régimen sobreajustado. Faltan varias cadenas, $\widehat{R}$ y tamaño de muestra efectivo.
-  \item Trabajo futuro sobre la verosimilitud: evaluar $Z$ y $Y_{-1}^{[h]}$ solo en sus puntos semanales (opción \texttt{--weekly-states}, implementada pero sin probar en corridas largas), o ponderar los puntos interpolados.
-  \item $\mathcal{R}_0(t)$ congela los parámetros en cada instante: no es un umbral exacto y las conclusiones de bifurcación del modelo autónomo no se trasladan al modelo con parámetros variables.
+  \item \textbf{Datos combinados.} Solo $Z$ y $Y_{-1}^{[h]}$ son datos reales; los otros diez estados son una solución del modelo con parámetros constantes.
+  Esos estados son los que separan $\beta_H$ de $\beta_M$ y las tasas de transmisión de las de recuperación, y también los que hacen que las tasas inferidas sean constantes.
+  Por eso los resultados sobre $\beta_H(t)$, $\beta_M(t)$ y $\alpha_c$ son en buena parte una prueba de recuperación.
+  \item \textbf{Parámetros fijos.} Los parámetros que no se infieren, entre ellos $b$, $\mu_M$, $\sigma$ y $p$, se fijan en los valores de un ajuste previo, así que las tasas de transmisión estimadas son condicionales a ellos, en particular a $b$.
+  Los rangos de los que salieron esos valores parten de la literatura, pero algunos no coinciden con lo que reportan sus fuentes (Apéndice~B).
+  \item \textbf{Convergencia.} Ninguna de las cantidades que se reportan pasa el umbral de \num{1.01} ni llega a \num{400} muestras efectivas, y $\alpha_c$ mezcla lentamente.
+  Además, las cadenas empiezan en puntos casi iguales, los de la PINN, lo que puede hacer que $\widehat{R}$ subestime la falta de convergencia.
+  \item \textbf{Verosimilitud.} Es gaussiana, con errores independientes entre semanas y una desviación que no se deriva del ruido de conteo, aunque los datos son conteos; por eso la banda predictiva baja de cero.
+  \item \textbf{Validación.} Solo tres semanas quedan fuera del entrenamiento, así que la calibración de las bandas no se pudo comprobar de forma independiente.
+  \item \textbf{Número reproductivo.} $\Rcero(t)$ congela los parámetros en cada instante; es un resumen de la transmisión, no un umbral exacto para el modelo con parámetros variables (sección~\ref{subsec:bpinn}).
+\end{itemize}
+
+\subsection{Trabajo futuro}
+\label{subsec:trabajo-futuro}
+
+\begin{itemize}
+  \item \textbf{Separar $\theta$ y $\alpha_h$.} Muestrear el cociente y $\alpha_h$, para que la dirección determinada coincida con un eje de la matriz de masa, o usar una priori informativa de la duración de la FHD tomada de la literatura.
+  \item \textbf{Validación con datos sintéticos.} Generar datos con $\beta_H(t)$ y $\beta_M(t)$ conocidas y variables, y comprobar si la B-PINN las recupera dentro de sus bandas.
+  \item \textbf{Menos estados sintéticos.} Ajustar el modelo solo con los casos reales; como entonces es probable que $\beta_H$ y $\beta_M$ no se separen, una alternativa es una modulación común de las dos tasas, $\beta_H(t) = \bar\beta_H\,\kappa(t)$ y $\beta_M(t) = \bar\beta_M\,\kappa(t)$, que se puede interpretar como la estacionalidad del vector.
+  \item \textbf{Verosimilitud de conteos.} Una verosimilitud de Poisson o binomial negativa para $Z$ y $Y_{-1}^{[h]}$.
+  \item \textbf{Muestreo.} NUTS, que ajusta la longitud de cada trayectoria, o una matriz de masa densa para las constantes, y cadenas que empiecen en puntos dispersos.
+  \item \textbf{Número reproductivo efectivo.} Calcular $\mathcal{R}_e(t)$ con los estados de cada muestra y compararlo con el $R_t$ estimado solo de la incidencia~\cite{cori2013new}.
+  \item \textbf{Covariables y otros brotes.} Explicar las variaciones de la transmisión con temperatura, lluvia o índices entomológicos, aplicar el método a otros brotes y retomar la componente georreferenciada de la propuesta original.
+\end{itemize}
+
+\guia[Instrucción]{Nunca proponer fijar $\alpha_h$ como forma de separar $\theta$ y $\alpha_h$.}
+
+\guia[Pendiente]{\begin{itemize}
+\item Fuera del alcance por decisión del usuario (2026-12-31): pronóstico del brote. El modelo simplificado y la línea de base de máxima verosimilitud tampoco se hicieron; decidir si se mencionan.
+\item La guía pedía 1 página; esta versión ocupa unas 2. Recortar si hace falta para el límite de 25 páginas del reporte técnico.
+\end{itemize}}
+
+\guia[Opcional]{$\alpha_c$, $\alpha_h$ y $\theta$ como funciones del tiempo: con los datos actuales no se identificaban (configuraciones (1) y (2) de la sección~\ref{subsec:convergencia}); posible trabajo futuro si hay más información.}
+
+\guia[Respaldo]{\begin{itemize}
+\item ``Es probable que $\beta_H$ y $\beta_M$ no se separen'' sin estados sintéticos es una expectativa (solo su producto entra en $R_{0c}^2$), no un resultado: no se ha ejecutado la B-PINN solo con los casos reales.
+\item La reparametrización $(\theta/(\alpha_h + \mu_H), \alpha_h)$ cambia sobre qué variable se pone la priori; el usuario decidió no hacerla por ahora (2026-12-31).
+\item Con $\sigma_f = \num{2e-5}$ en $r_{Y_{-1}^{[h]}}$ (job 2313240): desaparece el tramo $\alpha_h < 1.1$, el cociente se estrecha cuatro veces, las medias de $\alpha_h$ por cadena siguen entre \num{1.45} y \num{2.33} ($\widehat{R}$ \num{2.4}) y el MSE de los datos sube de \num{0.0168} a \num{0.0199}.
 \end{itemize}}

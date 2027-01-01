@@ -117,6 +117,35 @@
 	Year = {2018}}
 
 %% --- PINNs y cuantificación de incertidumbre ---
+%% Stan: leído el 2026-12-31 en https://mc-stan.org/docs/reference-manual/mcmc.html (versión 2.40, "Automatic parameter tuning").
+@manual{stan2026reference,
+	Author = {{Stan Development Team}},
+	Title = {Stan Reference Manual},
+	Note = {Versión 2.40, sección \emph{MCMC Sampling}; consultado el 31 de diciembre de 2026},
+	Year = {2026},
+	Url = {https://mc-stan.org/docs/reference-manual/mcmc.html}}
+
+%% Adam y Glorot: leídos el 2026-12-31 (arXiv 1412.6980v9, Algoritmo 1; PMLR 9, sec. 4.2.1, ecs. (12) y (16)).
+@inproceedings{kingma2015adam,
+	Author = {D. P. Kingma and J. Ba},
+	Booktitle = {3rd International Conference on Learning Representations (ICLR)},
+	Address = {San Diego},
+	Title = {Adam: A Method for Stochastic Optimization},
+	Year = {2015},
+	Doi = {10.48550/arXiv.1412.6980}}
+
+@inproceedings{glorot2010understanding,
+	Author = {X. Glorot and Y. Bengio},
+	Booktitle = {Proceedings of the Thirteenth International Conference on Artificial Intelligence and Statistics},
+	Editor = {Y. W. Teh and M. Titterington},
+	Pages = {249--256},
+	Publisher = {PMLR},
+	Series = {Proceedings of Machine Learning Research},
+	Title = {Understanding the difficulty of training deep feedforward neural networks},
+	Volume = {9},
+	Year = {2010},
+	Url = {https://proceedings.mlr.press/v9/glorot10a.html}}
+
 @article{zou2024neuraluq,
 	Author = {Z. Zou and X. Meng and A. F. Psaros and G. E. Karniadakis},
 	Journal = {SIAM Review},
@@ -200,6 +229,24 @@
 	Publisher = {Chapman and Hall/CRC},
 	Title = {Inference from simulations and monitoring convergence},
 	Year = {2011}}
+
+@article{hoffman2014nuts,
+	Author = {M. D. Hoffman and A. Gelman},
+	Journal = {Journal of Machine Learning Research},
+	Pages = {1593--1623},
+	Title = {The {No-U-Turn} sampler: Adaptively setting path lengths in {Hamiltonian Monte Carlo}},
+	Volume = {15},
+	Year = {2014}}
+
+@article{vehtari2021rhat,
+	Author = {A. Vehtari and A. Gelman and D. Simpson and B. Carpenter and P.-C. B{\"u}rkner},
+	Journal = {Bayesian Analysis},
+	Number = {2},
+	Pages = {667--718},
+	Title = {Rank-normalization, folding, and localization: An improved $\widehat{R}$ for assessing convergence of {MCMC}},
+	Volume = {16},
+	Year = {2021},
+	Doi = {10.1214/20-BA1221}}
 
 %% --- Dengue en Sonora (artículos de ../GeoDengueRef) ---
 @article{reyescastro2017spatio,
@@ -310,23 +357,55 @@
 	Year = {2011},
 	Url = {https://www.scielo.org.mx/pdf/bmim/v68n2/v68n2a5.pdf}}
 
-%% Verificados, pero sin citar: no se pudo leer el texto completo para confirmar lo que se les atribuye.
-@article{halstead1992xxth,
-	Author = {S. B. Halstead},
-	Journal = {World Health Statistics Quarterly},
-	Number = {2--3},
-	Pages = {292--298},
-	Title = {The {XX}th century dengue pandemic: need for surveillance and research},
-	Volume = {45},
-	Year = {1992},
-	Note = {PMID: 1462664}}
 
-@article{reiter2010yellow,
-	Author = {P. Reiter},
-	Journal = {Eurosurveillance},
-	Number = {10},
-	Pages = {19509},
-	Title = {Yellow fever and dengue: a threat to {Europe}?},
-	Volume = {15},
+%% --- Clasificación de casos de la OMS (leída en ../GeoDengueRef/9789241547871_eng.pdf, sec. 1.1.6, pp. 10--11) ---
+@book{who2009dengue,
+	Author = {{World Health Organization}},
+	Title = {Dengue: Guidelines for Diagnosis, Treatment, Prevention and Control},
+	Edition = {New},
+	Publisher = {World Health Organization},
+	Address = {Geneva},
+	Year = {2009},
+	Isbn = {978-92-4-154787-1},
+	Note = {WHO/HTM/NTD/DEN/2009.1},
+	Url = {https://www.who.int/publications/i/item/9789241547871}}
+
+%% --- Fuentes de los rangos del Apéndice B (leídas el 2026-12-31 en ../GeoDengueRef y PMC2427649) ---
+@article{yasuno1970biting,
+	Author = {M. Yasuno and R. J. Tonn},
+	Journal = {Bulletin of the World Health Organization},
+	Number = {2},
+	Pages = {319--325},
+	Title = {A study of biting habits of \emph{Aedes aegypti} in {Bangkok, Thailand}},
+	Volume = {43},
+	Year = {1970},
+	Note = {PMCID: PMC2427649}}
+
+@article{pinho2010modelling,
+	Author = {S. T. R. Pinho and C. P. Ferreira and L. Esteva and F. R. Barreto and V. C. Morato e Silva and M. G. L. Teixeira},
+	Journal = {Philosophical Transactions of the Royal Society A},
+	Number = {1933},
+	Pages = {5679--5693},
+	Title = {Modelling the dynamics of dengue real epidemics},
+	Volume = {368},
 	Year = {2010},
-	Doi = {10.2807/ese.15.10.19509-en}}
+	Doi = {10.1098/rsta.2010.0278}}
+
+@article{balmaseda2006high,
+	Author = {A. Balmaseda and S. N. Hammond and Y. Tellez and L. Imhoff and Y. Rodriguez and S. I. Sabor{\'\i}o and J. C. Mercado and L. Perez and E. Videa and E. Almanza and G. Kuan and M. Reyes and L. Saenz and J. J. Amador and E. Harris},
+	Journal = {Tropical Medicine and International Health},
+	Number = {6},
+	Pages = {935--942},
+	Title = {High seroprevalence of antibodies against dengue virus in a prospective study of schoolchildren in {Managua, Nicaragua}},
+	Volume = {11},
+	Year = {2006},
+	Doi = {10.1111/j.1365-3156.2006.01641.x}}
+
+@article{chastel2011infections,
+	Author = {C. Chastel},
+	Journal = {Bulletin de la Soci{\'e}t{\'e} de pathologie exotique},
+	Pages = {213--219},
+	Title = {Infections inapparentes chez l'{Homme} : un cheval de {Troie} pour l'introduction et la diffusion des arbovirus transmis par des moustiques dans les r{\'e}gions non end{\'e}miques ?},
+	Volume = {104},
+	Year = {2011},
+	Doi = {10.1007/s13149-011-0165-1}}

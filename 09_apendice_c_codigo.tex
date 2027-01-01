@@ -8,20 +8,108 @@
 \fancyhead[LO]{ } 
 
 
-\guia{Equivale al apéndice \emph{Documentación de la librería} de la plantilla.
+\guia[Instrucción]{Equivale al apéndice \emph{Documentación de la librería} de la plantilla.
 Módulos, funciones principales, archivos de configuración y ejemplos de ejecución.
 No pegar el código completo, que vive en el repositorio (\ttrepositorio).}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+%%% BORRADOR v1 (2027-01-01). Verificado contra geo_stego_py (commit 1550470 y cambios locales): nombres de módulos, funciones, opciones de la línea de comandos (cli.py), valores por defecto (ExperimentConfig) y archivos de salida (config.output_files, chains.OUTPUT_FILES); pytest -m "not slow": 123 pruebas pasan, 1 omitida.
+
+Este apéndice documenta el paquete \texttt{geo\_stego\_py}, que implementa todo lo descrito en las secciones~\ref{sec:modelo-propuesto} y~\ref{sec:entrenamiento}.
+El código completo, su README y su registro de cambios están en el repositorio (\ttrepositorio); aquí se describen sus módulos, la correspondencia entre las ecuaciones del reporte y las funciones, la configuración, los archivos que produce y un ejemplo de ejecución.
+
+\section*{Módulos}
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{11.0cm}}
+  \hline
+  \textbf{Módulo} & \textbf{Contenido} \\
+  \hline
+  \texttt{cli.py} & Línea de comandos \texttt{geo-stego-py}: lee las opciones, arma la configuración y ejecuta un experimento. \\
+  \texttt{config.py} & Constantes fijas del modelo (\texttt{ODEConstants}), valores ancla (\texttt{INITIAL\_VALUES}), valores de referencia (\texttt{REFERENCE\_VALUES}) y configuración del experimento (\texttt{ExperimentConfig}). \\
+  \texttt{data.py} & Carga de los datos (\texttt{load\_data}), partición aleatoria y escalamiento (\texttt{make\_training\_set}) y puntos semanales de $Z$ y $Y_{-1}^{[h]}$ (\texttt{weekly\_points}). \\
+  \texttt{ode.py} & Los trece residuos del modelo (\texttt{ode\_residuals}) y su evaluación con las derivadas de la red (\texttt{sird}). \\
+  \texttt{model.py} & Sustitutos, prioris y verosimilitudes de la B-PINN (\texttt{build\_model}), la PINN determinista (\texttt{build\_pinn\_model}) y el muestreador (\texttt{make\_hmc}). \\
+  \texttt{pipeline.py} & Un experimento completo (\texttt{run\_experiment}): datos, muestreo o entrenamiento, predicciones y archivos de salida. \\
+  \texttt{predict.py} & Predicciones por bloques de muestras (\texttt{Predictor}), medias y desviaciones de los estados y MSE por muestra (\texttt{mse\_by\_sample}). \\
+  \texttt{r\_zero.py} & $R_{0c}$, $R_{0h}$ y $\Rcero$ de~\eqref{eq:R0} y~\eqref{eq:R0t}, por muestra e instante. \\
+  \texttt{diagnostics.py} & $\widehat{R}$ clásico y normalizado por rangos, ESS y error Monte Carlo, calculados solo con NumPy. \\
+  \texttt{chains.py} & Línea de comandos \texttt{geo-stego-chains}: junta las cadenas de una ejecución y calcula los diagnósticos conjuntos. \\
+  \texttt{plotting.py} & Figuras de cada ejecución. \\
+  \texttt{logs.py} & Registro del avance, del equipo y de la memoria usada en \texttt{run.log}. \\
+  \texttt{neuraluq/} & Copia modificada de NeuralUQ~\cite{zou2024neuraluq}; entre otros cambios, agrega la adaptación por ventanas (\texttt{WindowedHMC}). El README del paquete lista cada cambio. \\
+  \hline
+\end{tabular}
+\end{center}
+
+\section*{Del reporte al código}
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}p{8.8cm}}
+  \hline
+  \textbf{En el reporte} & \textbf{En el código} \\
+  \hline
+  Modelo~\eqref{eq:modelo-mosquitos}--\eqref{eq:modelo-Z} y conservación de $N$ & \texttt{ode\_residuals}: residuos $f_1$ a $f_{13}$, en el orden del Apéndice~D \\
+  Constante de escala $c$ & \texttt{ExperimentConfig.scale} ($10^5$); \texttt{ode\_residuals} divide entre ella las tasas $\Lambda$ y $N_H$ \\
+  Salida de la red de estados~\eqref{eq:surrogate} & \texttt{scaled\_softplus} \\
+  Tasas y recuperaciones~\eqref{eq:beta-t} y~\eqref{eq:alfas} & \texttt{anchored\_softplus}; las constantes son escalares (\texttt{ScalarSamplable} en HMC, \texttt{ScalarTrainable} en la PINN) con el sustituto \texttt{Constant} \\
+  $\theta$~\eqref{eq:reparam} & \texttt{anchored\_sigmoid} \\
+  Entrada $\tau = a\,(t - t_0)$ & \texttt{input\_shift} y \texttt{input\_scale} \\
+  Prioris~\eqref{eq:priori-funciones} & \texttt{prior\_sigma\_u}, \texttt{prior\_sigma\_\allowbreak functions} y \texttt{prior\_sigma\_\allowbreak constants} \\
+  Verosimilitudes~\eqref{eq:lik-datos} y~\eqref{eq:lik-fisica} & \texttt{build\_model}: una normal para los datos, otra para los conteos semanales y otra para el residuo \\
+  $\boldsymbol{\sigma}_u$~\eqref{eq:sigma-u} y $\boldsymbol{\sigma}_f$ & \texttt{noise}, \texttt{state\_noise}, \texttt{pde\_sigma}, \texttt{pde\_sigma\_f10} y \texttt{equation\_sigma} \\
+  HMC y adaptación (sección~\ref{subsec:hmc}) & \texttt{make\_hmc}: \texttt{inferences.HMC} (simple) o \texttt{inferences.WindowedHMC} (por ventanas) \\
+  $\Rcero(t)$~\eqref{eq:R0t} & \texttt{basic\_reproduction\_number} y \texttt{r\_zero\_functions} \\
+  Diagnósticos (sección~\ref{subsec:convergencia}) & \texttt{r\_hat}, \texttt{r\_hat\_classic}, \texttt{ess\_bulk} y \texttt{summarize} \\
+  \hline
+\end{tabular}
+\end{center}
+
+\section*{Configuración}
+Cada ejecución queda definida por un \texttt{ExperimentConfig}, que la línea de comandos llena a partir de sus opciones.
+Las principales son:
 \begin{itemize}
-  \item La constante de escala $c$ es \texttt{scale} en \texttt{ExperimentConfig} (\texttt{config.py}); \texttt{make\_training\_set} (\texttt{data.py}) divide entre ella los estados y $N$.
-  \item \texttt{ode\_residuals} (\texttt{ode.py}) divide entre $c$ las tasas $\Lambda$ y $N_H$, y devuelve los doce residuos del modelo más el de conservación de la población ($f_{13}$).
-  Los residuos $f_1, \dots, f_{13}$ siguen el orden de~\eqref{eq:residuo}, \eqref{eq:residuo-Z} y~\eqref{eq:residuo-N}; \texttt{sird} calcula las derivadas de la red de estados con \texttt{tf.gradients}.
-  La población $N$ de $f_{13}$ se calcula en \texttt{load\_data} (\texttt{data.py}) como la suma de las clases humanas en el primer instante de los datos.
-  \item Sustitutos (\texttt{model.py}): \texttt{scaled\_softplus} es la salida de la red de estados~\eqref{eq:surrogate}; \texttt{anchored\_softplus}, la de las tasas~\eqref{eq:beta-t}; y \texttt{anchored\_sigmoid}, la de $\theta$~\eqref{eq:reparam}. El desplazamiento $\operatorname{softplus}^{-1}(\mathbf{m}/\mathbf{s})$ evita que la red tenga que saturar su $\tanh$ para alcanzar la media de una componente (sin él, $M_s$ necesitaba una salida de unos \num{38}, y todos los estados quedaban constantes en el tiempo).
-  \item En \texttt{config.py}: \texttt{INITIAL\_VALUES} (valores de referencia), \texttt{INFERABLE\_CONSTANTS} (parámetros que pueden inferirse además de las $\beta$), \texttt{FRACTION\_FUNCTIONS} (los que usan salida sigmoide) y \texttt{input\_shift}, \texttt{input\_scale} ($t_0$ y $a$). Desde la línea de comandos, \texttt{--infer theta alpha\_c alpha\_h} activa la inferencia de los tres.
-  \item Prioris: \texttt{prior\_sigma\_u} ($\sigma_{\vartheta}$) y \texttt{prior\_sigma\_functions} ($\sigma_{\varphi}$) en \texttt{ExperimentConfig}; la clase \texttt{variables.fnn.Samplable} de NeuralUQ pone una normal independiente de media cero sobre cada peso y sesgo, inicializados en cero.
-  \item Verosimilitudes: \texttt{build\_model} (\texttt{model.py}) crea dos \texttt{likelihoods.Normal}, una para los datos con $\boldsymbol{\sigma}_u$ de \texttt{data\_sigmas} y otra para el residuo con $\boldsymbol{\sigma}_f$ de \texttt{pde\_sigmas}; las opciones \texttt{noise}, \texttt{state\_noise}, \texttt{pde\_sigma}, \texttt{pde\_sigma\_f10} y \texttt{equation\_sigma} (en la línea de comandos, \texttt{--state-noise} y \texttt{--pde-sigma}) fijan sus valores.
-  \item Opción \texttt{weekly\_states} (\texttt{--weekly-states}): \texttt{weekly\_points} (\texttt{data.py}) toma los puntos semanales de esos estados en el rango de entrenamiento, y \texttt{build\_model} les crea una tercera \texttt{likelihoods.Normal} con \texttt{out\_dims}; los demás estados usan la de los datos. Por defecto está vacía y el modelo es el de la mejor corrida.
-  \item Diagnóstico de convergencia: \texttt{mse\_by\_sample} (\texttt{predict.py}) y la figura \texttt{mse\_by\_sample.png}; \texttt{predictions.npz} guarda cada muestra de las funciones inferidas (\texttt{\{nombre\}\_pred}), pero de los estados solo la media y la desviación estándar.
-  \item $\mathcal{R}_0(t)$~\eqref{eq:R0t}: \texttt{basic\_reproduction\_number} y \texttt{r\_zero\_functions} (\texttt{r\_zero.py}), elemento a elemento sobre muestras $\times$ instantes; los parámetros no inferidos toman su valor fijo. \texttt{pipeline.py} los evalúa en bloques de muestras con \texttt{predict.Predictor} (no con \texttt{model.predict} de NeuralUQ, que agrega nodos al grafo en cada llamada).
-\end{itemize}}
+  \item \texttt{-{}-data}: el archivo de datos; para este trabajo, \texttt{data/combined\_cols.csv};
+  \item \texttt{-{}-method}: \texttt{hmc} para la B-PINN o \texttt{pinn} para la PINN determinista; esta usa además \texttt{-{}-num-iterations} y \texttt{-{}-learning-rate};
+  \item \texttt{-{}-infer}: las constantes que se infieren además de $\beta_H(t)$ y $\beta_M(t)$ (\texttt{theta}, \texttt{alpha\_c}, \texttt{alpha\_h});
+  \item \texttt{-{}-state-noise} y \texttt{-{}-pde-sigma}: las desviaciones de la verosimilitud por estado y por ecuación;
+  \item \texttt{-{}-weekly-states}: los estados que entran en la verosimilitud solo en sus puntos semanales (\texttt{z Y\_m1\_h});
+  \item \texttt{-{}-hmc-adaptation}, \texttt{-{}-leapfrog-steps}, \texttt{-{}-num-burnin} y \texttt{-{}-num-samples}: el muestreador;
+  \item \texttt{-{}-seed}, \texttt{-{}-split-seed} e \texttt{-{}-init-weights}: la semilla de la cadena, la de la partición y el punto inicial tomado de una PINN.
+\end{itemize}
+Los valores por defecto de \texttt{ExperimentConfig} son los de una prueba corta, no los de la configuración actual; los de esta se pasan explícitamente y están en \texttt{scripts/chains.sbatch}.
+
+\section*{Ejemplo de ejecución}
+Una cadena de la configuración actual, empezando en una PINN determinista con la misma semilla, se obtiene con
+\begin{center}
+\footnotesize
+\begin{tabular}{l}
+\texttt{geo-stego-py -{}-data data/combined\_cols.csv -{}-state-noise z=0.3 Y\_m1\_h=0.3} \\
+\texttt{\ \ -{}-pde-sigma f12=2e-5 -{}-infer theta alpha\_c alpha\_h -{}-weekly-states z Y\_m1\_h} \\
+\texttt{\ \ -{}-split-seed 1234 -{}-seed 1234 -{}-method pinn -{}-num-iterations 50000} \\
+\texttt{\ \ -{}-learning-rate 0.01 -{}-out-dir results/pinn\_1234} \\[2mm]
+\texttt{geo-stego-py -{}-data data/combined\_cols.csv -{}-state-noise z=0.3 Y\_m1\_h=0.3} \\
+\texttt{\ \ -{}-pde-sigma f12=2e-5 -{}-infer theta alpha\_c alpha\_h -{}-weekly-states z Y\_m1\_h} \\
+\texttt{\ \ -{}-split-seed 1234 -{}-seed 1234 -{}-hmc-adaptation windowed -{}-leapfrog-steps 150} \\
+\texttt{\ \ -{}-num-burnin 5000 -{}-num-samples 4000 -{}-init-weights results/pinn\_1234/weights.npz} \\
+\texttt{\ \ -{}-out-dir results/hmc\_1234}
+\end{tabular}
+\end{center}
+y los diagnósticos de varias cadenas, con \texttt{geo-stego-chains results/hmc\_*}.
+En el clúster, \texttt{scripts/submit\_chains.sh} hace lo mismo para las ocho semillas (sección~\ref{sec:reproducibilidad}).
+
+\section*{Archivos de salida}
+Cada ejecución escribe en su carpeta:
+\begin{itemize}
+  \item \texttt{run.log}: comando, equipo, versiones, configuración completa, avance y tiempos;
+  \item \texttt{predictions.npz}: las muestras de las funciones inferidas en cada instante y la media y la desviación de los estados, con las que se rehacen las figuras y las métricas;
+  \item \texttt{functions\_summary.csv} y \texttt{mse\_by\_sample.csv}: resúmenes de las funciones y el MSE de los datos y del residuo por muestra;
+  \item \texttt{chain\_samples.csv}, \texttt{diagnostics.csv}, \texttt{traces.png} y \texttt{densities.png}: los escalares de cada muestra y sus diagnósticos (solo con HMC);
+  \item \texttt{weights.npz}: los pesos entrenados (solo con la PINN determinista), que pueden ser el punto inicial de una cadena;
+  \item figuras de los estados observados, de cada parámetro inferido y de $\Rcero(t)$ con sus dos componentes.
+\end{itemize}
+\texttt{geo-stego-chains} escribe en la carpeta de la ejecución \texttt{diagnostics.csv}, \texttt{traces.png}, \texttt{densities.png} y \texttt{chains.csv} con todas las cadenas juntas.
+
+\section*{Pruebas}
+El paquete tiene pruebas unitarias para cada módulo, incluida la copia de NeuralUQ, que se ejecutan con \texttt{pytest}.
+Las rápidas tardan menos de un minuto; las marcadas como \texttt{slow} ejecutan cadenas cortas de HMC y se omiten con \texttt{pytest -m "not slow"}.

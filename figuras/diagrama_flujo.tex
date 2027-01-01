@@ -1,0 +1,51 @@
+%%% Figura: diagrama de flujo del modelo de dos cepas (se usa en reporte_tecnico/03_modelo_mecanistico.tex).
+%%% Flechas según ode.py de geo_stego_py (las del diagrama del manuscrito tienen erratas; ver la guía de la sección 3).
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[yscale=0.75,
+  font=\small,
+  mosq/.style={draw=colorunison, thick, fill=colorunison!15, minimum size=0.9cm, inner sep=1pt},
+  hum/.style={draw=colorunison, thick, circle, fill=gray!10, minimum size=1.0cm, inner sep=1pt},
+  grave/.style={hum, fill=red!20},
+  flecha/.style={-stealth, thick},
+  etq/.style={font=\scriptsize, fill=white, inner sep=1pt}
+]
+%% Mosquitos
+\node[font=\small\bfseries, anchor=west] at (-1.6,1.9) {Mosquitos};
+\node[mosq] (Ms) at (0,0) {$M_s$};
+\node[mosq] (M1) at (6,1) {$M_1$};
+\node[mosq] (M2) at (6,-1) {$M_2$};
+\draw[flecha] (-1.4,0) -- node[above, font=\scriptsize]{$\Lambda_M$} (Ms);
+\draw[flecha] (Ms) -- node[etq, above left, pos=0.55]{$A_{I_1} M_s$} (M1);
+\draw[flecha] (Ms) -- node[etq, below left, pos=0.55]{$\bigl(A_{I_2} + A_{Y^{[c]}_{-1}} + A_{Y^{[h]}_{-1}}\bigr) M_s$} (M2);
+
+%% Humanos sin infección previa
+\node[font=\small\bfseries, anchor=west] at (-1.6,-2.6) {Humanos sin infección previa};
+\node[hum] (S) at (0,-4.5) {$S$};
+\node[hum] (I1) at (5,-3.5) {$I_1$};
+\node[hum] (I2) at (5,-5.5) {$I_2$};
+\node[hum] (RS) at (10,-4.5) {$R_S$};
+\draw[flecha] (-1.4,-4.5) -- node[above, font=\scriptsize]{$\Lambda_S$} (S);
+\draw[flecha] (S) -- node[etq, above left, pos=0.55]{$B_{M_1} S$} (I1);
+\draw[flecha] (S) -- node[etq, below left, pos=0.55]{$B_{M_2} S$} (I2);
+\draw[flecha] (I1) -- node[etq, above right, pos=0.45]{$\alpha_c I_1$} (RS);
+\draw[flecha] (I2) -- node[etq, below right, pos=0.45]{$\alpha_c I_2$} (RS);
+
+%% Humanos inmunes a DENV-1
+\node[font=\small\bfseries, anchor=west] at (-1.6,-7.1) {Humanos inmunes a DENV-1};
+\node[hum] (Sm1) at (0,-9) {$S_{-1}$};
+\node[hum] (Yc) at (5,-8) {$Y^{[c]}_{-1}$};
+\node[grave] (Yh) at (5,-10) {$Y^{[h]}_{-1}$};
+\node[hum] (RSm1) at (10,-9) {$R_{S_{-1}}$};
+\draw[flecha] (-1.4,-9) -- node[above, font=\scriptsize]{$\Lambda_{S_{-1}}$} (Sm1);
+\draw[flecha] (Sm1) -- node[etq, above left, pos=0.55]{$(1 - \theta)\,\sigma B_{M_2} S_{-1}$} (Yc);
+\draw[flecha] (Sm1) -- node[etq, below left, pos=0.55]{$\theta\,\sigma B_{M_2} S_{-1}$} (Yh);
+\draw[flecha] (Yc) -- node[etq, above right, pos=0.45]{$\alpha_c Y^{[c]}_{-1}$} (RSm1);
+\draw[flecha] (Yh) -- node[etq, below right, pos=0.45]{$\alpha_h Y^{[h]}_{-1}$} (RSm1);
+\end{tikzpicture}
+\caption{Diagrama de flujo del modelo de dos cepas~\eqref{eq:modelo-mosquitos}--\eqref{eq:modelo-humanos}.
+Los cuadros son mosquitos y los círculos, humanos; en rojo, la clase de fiebre hemorrágica.
+Cada clase de mosquitos sale además a la tasa $\mu_M$ y cada clase de humanos a la tasa $\mu_H$ (flechas omitidas).
+Las fuerzas de infección~\eqref{eq:fuerzas} acoplan las dos especies: $A_X$ es proporcional a la clase humana infectada $X$ y $B_{M_i}$ a la clase de mosquitos $M_i$.}
+\label{fig:diagrama-flujo}
+\end{figure}

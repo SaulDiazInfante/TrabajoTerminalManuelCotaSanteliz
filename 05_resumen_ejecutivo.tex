@@ -26,13 +26,13 @@
 
 %%% CUERPO DEL RESUMEN EJECUTIVO
 
-\guia{Máximo 3 páginas, para tomadores de decisión (por ejemplo, de salud pública).
+\guia[Instrucción]{Máximo 3 páginas, para tomadores de decisión (por ejemplo, de salud pública).
 Sin ecuaciones ni jerga; cada término técnico se explica en una frase.
 Las cinco secciones son las de la plantilla.}
 
 \section*{Contexto}
 
-\guia{Plantilla: circunstancias del proyecto y qué lo motivó; tipo de datos recibido; objetivos o metas iniciales.
+\guia[Instrucción]{Plantilla: circunstancias del proyecto y qué lo motivó; tipo de datos recibido; objetivos o metas iniciales.
 El dengue en Sonora y el brote de 2010 en Hermosillo, con su proporción inusual de dengue hemorrágico (FHD).
 Motivación: el manuscrito base~\cite{diazinfante2026dengue} explica los casos de FHD por la llegada de DENV-2 (hipótesis ADE), pero su estimación no cuantifica toda la incertidumbre.
 Datos: casos confirmados semanales de dengue clásico y hemorrágico de 2010 (fuente, número de casos y periodo).
@@ -40,23 +40,24 @@ Objetivos iniciales en 3--4 viñetas, partiendo de la propuesta aprobada (Anexo 
 
 \section*{Ciclo de ciencia de datos}
 
-\guia{Plantilla: el ciclo real que se usó finalmente.
+\guia[Instrucción]{Plantilla: el ciclo real que se usó finalmente.
 Un diagrama (\texttt{smartdiagram} ya está cargado) con una línea por etapa:
-datos $\to$ análisis exploratorio $\to$ modelo epidemiológico $\to$ líneas de base (máxima verosimilitud y PINN determinista) $\to$ PINN bayesiana con HMC (modelo simplificado y luego completo) $\to$ validación con datos sintéticos $\to$ ajuste, $\Rcero$ y pronóstico $\to$ interpretación.
-Conviene ser honesto sobre las iteraciones: qué se intentó y se descartó.}
+datos $\to$ análisis exploratorio $\to$ modelo epidemiológico $\to$ líneas de base (parámetros constantes y PINN determinista) $\to$ PINN bayesiana con HMC $\to$ diagnóstico de convergencia $\to$ ajuste, parámetros y $\Rcero$ $\to$ interpretación (el plan original incluía el modelo simplificado y el pronóstico; los dos quedaron fuera).
+Conviene ser honesto sobre las iteraciones: qué se intentó y se descartó.
+Iteraciones reales de \texttt{geo\_stego\_py} hasta 2026-12-31: una cadena de HMC $\to$ tres cadenas con $\widehat{R}$ $\to$ ocho cadenas; casos interpolados $\to$ solo conteos semanales en la verosimilitud; $\theta$, $\alpha_c$ y $\alpha_h$ como funciones del tiempo $\to$ como constantes; adaptación simple del paso $\to$ matriz de masa y promedio dual por ventanas; pesos nulos $\to$ inicio en la PINN determinista; \num{50} $\to$ \num{150} pasos \emph{leapfrog}; análisis de la cresta de $\theta$ y $\alpha_h$ (la holgura de $\sigma_f$ en $r_{Y_{-1}^{[h]}}$ la alarga, pero con $\sigma_f$ menor no desaparece: es estructural). El modelo simplificado, el pronóstico y la línea de base de máxima verosimilitud no se hicieron.}
 
 \section*{Descripción del producto}
 
-\guia{Plantilla: descripción detallada del producto realizado.
-Qué se entrega y quién lo puede usar: el repositorio con el código reproducible, los ajustes y pronósticos con bandas de incertidumbre, la estimación de $\Rcero$ y el procedimiento, aplicable a otros brotes o a otras ciudades.}
+\guia[Instrucción]{Plantilla: descripción detallada del producto realizado.
+Qué se entrega y quién lo puede usar: el repositorio con el código reproducible, los ajustes con bandas de incertidumbre, la estimación de $\Rcero$ y el procedimiento, aplicable a otros brotes o a otras ciudades.}
 
 \section*{Resultados y conclusiones}
 
-\guia{Plantilla: resultados, hallazgos y recomendaciones clave.
+\guia[Instrucción]{Plantilla: resultados, hallazgos y recomendaciones clave.
 Tres a cinco hallazgos, cada uno con su cifra y su incertidumbre, y una sola figura resumen (por ejemplo, el ajuste FD/FHD con bandas).
 Al final, recomendaciones concretas.}
 
 \section*{Impacto del proyecto}
 
-\guia{Plantilla: beneficios al momento y a futuro, para un usuario particular, una comunidad o en general.
-Por ejemplo: cuantificar el riesgo de FHD ante la entrada de un nuevo serotipo, pronosticar el pico con incertidumbre para planear recursos hospitalarios, y contar con una metodología reutilizable.}
+\guia[Instrucción]{Plantilla: beneficios al momento y a futuro, para un usuario particular, una comunidad o en general.
+Por ejemplo: cuantificar el riesgo de FHD ante la entrada de un nuevo serotipo y contar con una metodología reutilizable. (El pronóstico del pico quedó fuera del alcance, 2026-12-31; no prometerlo aquí.)}

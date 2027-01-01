@@ -2,10 +2,9 @@
 \section{Contexto}
 \label{sec:contexto}
 
-%%% BORRADOR v2 (2026-12-26; v2: año de Nogales y sin mencionar el manuscrito base en el texto). Fuentes: los seis artículos de ../GeoDengueRef, las hipótesis del manuscrito base (PDF de 2026) y la sección 5.
+%%% BORRADOR v3 (2026-12-30; v2: año de Nogales y sin mencionar el manuscrito base en el texto; v3: theta y las alfas como constantes, convergencia; 2026-12-31: guías depuradas, pregunta (iv) nombra las dos líneas de base, clasificación de la OMS en 1.1). Fuentes: los seis artículos de ../GeoDengueRef, las hipótesis del manuscrito base (PDF de 2026) y la sección 5.
 
-\guia{(3 págs.) Contexto y enfoque detallado; a partir de aquí se usan las citas de \texttt{bibliografia.bib}.
-Material: \texttt{introduction.tex} y las hipótesis de \texttt{twoStrainsModel.tex} del manuscrito base~\cite{diazinfante2026dengue}; PINNs~\cite{raissi2019pinns}, B-PINNs~\cite{yang2021bpinns} y NeuralUQ~\cite{zou2024neuraluq}.}
+\guia[Instrucción]{(3 págs.) Contexto y enfoque detallado.}
 
 \subsection{El dengue y el brote de Hermosillo 2010}
 \label{subsec:dengue}
@@ -14,6 +13,9 @@ El dengue es una infección viral que se transmite de persona a persona por la p
 El virus tiene cuatro serotipos, DENV-1 a DENV-4, y un mosquito infectado que sobrevive al periodo de incubación extrínseca (PIE) queda infeccioso el resto de su vida~\cite{reyescastro2017spatio}.
 Se estiman unos 390 millones de infecciones al año, de las cuales casi 100 millones son sintomáticas~\cite{ernst2017aedes}.
 La forma común, la fiebre por dengue clásico (FD), causa fiebre alta, erupción, dolor de cabeza y dolor retroorbital; en los casos graves, la fiebre hemorrágica por dengue (FHD), hay hemorragias y puede haber muertes~\cite{arellano2015knowledge}.
+FD y FHD son categorías de la clasificación de la OMS de 1997, que agrupaba los casos sintomáticos en fiebre indiferenciada, FD y FHD, y llamaba síndrome de choque por dengue a los grados más graves de la FHD~\cite[sec.~1.1.6]{who2009dengue}.
+En 2009, la OMS propuso sustituirla por una clasificación por niveles de gravedad, dengue con o sin signos de alarma y dengue grave, porque los criterios de la FHD eran difíciles de aplicar en la clínica y muchos casos graves no los cumplían; en ese año, la clasificación anterior seguía siendo la más usada~\cite[sec.~1.1.6]{who2009dengue}.
+Los datos de este trabajo distinguen FD y FHD, y por eso se usan esos términos.
 
 Sonora es un estado árido del noroeste de México.
 El dengue reapareció en el sur del estado en 1982~\cite{reyescastro2017spatio,arellano2015knowledge}, y en Hermosillo hay transmisión estacional regular desde 1996~\cite{ernst2017aedes}.
@@ -66,7 +68,7 @@ Así, solo una parte de las infecciones llega a registrarse como caso, y por eso
 Los datos del brote son series semanales de casos de FD y FHD; con tan pocas observaciones, es difícil que un modelo puramente estadístico aprenda la dinámica de la epidemia.
 Un modelo mecanístico sí incorpora esa dinámica, pero sus parámetros deben estimarse a partir de los datos: es un \emph{problema inverso}.
 El enfoque clásico resuelve numéricamente las ecuaciones diferenciales y estima parámetros constantes.
-Así lo hacen Tocto-Erazo et al.~\cite{toctoerazo2021effect} para este brote, con inferencia bayesiana por Metropolis--Hastings en un modelo de dos zonas de la ciudad y los datos de las semanas 33 a 40, y así lo hace la línea de base de máxima verosimilitud de la sección~\ref{sec:linea-base}.
+Así lo hacen Tocto-Erazo et al.~\cite{toctoerazo2021effect} para este brote, con inferencia bayesiana por Metropolis--Hastings en un modelo de dos zonas de la ciudad y los datos de las semanas 33 a 40, y así lo hace la línea de base de parámetros constantes de la sección~\ref{subsec:linea-base-constantes}.
 
 Una red neuronal informada por la física (PINN)~\cite{raissi2019pinns} aproxima la solución de las ecuaciones con una red neuronal y penaliza su residuo, de modo que ajusta los datos y respeta el modelo a la vez.
 En el problema inverso, los parámetros desconocidos se estiman junto con la solución, y un parámetro que cambia en el tiempo puede representarse con su propia red~\cite{kharazmi2021identifiability,millevoi2024pinn}.
@@ -74,7 +76,8 @@ Esto permite que la transmisión cambie durante el brote, por ejemplo con el cli
 
 Una PINN da un solo valor de cada parámetro, y eso no basta aquí.
 Los datos son ruidosos y escasos, y en modelos epidemiológicos con muchos parámetros es común que varias combinaciones de ellos ajusten igual de bien los datos~\cite{kharazmi2021identifiability}.
-Una PINN bayesiana (B-PINN)~\cite{yang2021bpinns} trata los pesos de las redes como variables aleatorias y obtiene muestras de su distribución posterior con Monte Carlo hamiltoniano (HMC)~\cite{neal2011hmc}; las muestras dan bandas de incertidumbre para los estados, los parámetros y $\Rcero(t)$.
+Una PINN bayesiana (B-PINN)~\cite{yang2021bpinns} trata los pesos de las redes y los parámetros desconocidos como variables aleatorias y obtiene muestras de su distribución posterior con Monte Carlo hamiltoniano (HMC)~\cite{neal2011hmc}; las muestras dan bandas de incertidumbre para los estados, los parámetros y $\Rcero(t)$.
+Esas bandas solo son confiables si las cadenas de HMC convergieron, y comprobarlo es parte del problema.
 
 La implementación usa la biblioteca NeuralUQ~\cite{zou2024neuraluq}.
 El antecedente directo es su ejemplo de un modelo SIRD con datos de COVID-19~\cite[sec.~4.2]{zou2024neuraluq}, en el que se infieren tres parámetros que varían en el tiempo; la sección~\ref{subsec:sird} detalla qué se reutiliza de él y qué cambia.
@@ -83,21 +86,15 @@ El antecedente directo es su ejemplo de un modelo SIRD con datos de COVID-19~\ci
 \label{subsec:objetivos}
 
 \paragraph{Objetivo general.}
-Estimar, con incertidumbre cuantificada, los parámetros variables en el tiempo del modelo de dos cepas de la sección~\ref{sec:modelo} y el número reproductivo básico $\Rcero(t)$ del brote de dengue de Hermosillo de 2010, mediante una PINN bayesiana muestreada con HMC.
+Estimar, con incertidumbre cuantificada, las tasas de transmisión variables en el tiempo y los parámetros de recuperación y de gravedad del modelo de dos cepas de la sección~\ref{sec:modelo}, y el número reproductivo básico $\Rcero(t)$ del brote de dengue de Hermosillo de 2010, mediante una PINN bayesiana muestreada con HMC.
 
 \paragraph{Preguntas de investigación.}
 La sección~\ref{sec:conclusiones} responde las siguientes preguntas:
 \begin{enumerate}[(i)]
   \item ¿Puede una B-PINN con el modelo de dos cepas ajustar a la vez los casos reportados de FD y de FHD de 2010, con bandas de incertidumbre que contengan los datos?
-  \item ¿Cómo evolucionan durante el brote las tasas de transmisión $\beta_H(t)$ y $\beta_M(t)$, las tasas de recuperación $\alpha_c(t)$ y $\alpha_h(t)$ y la fracción $\theta(t)$ de reinfecciones con FHD, y cuáles de ellas quedan bien determinadas por los datos?
+  \item ¿Cómo evolucionan durante el brote las tasas de transmisión $\beta_H(t)$ y $\beta_M(t)$, qué valores toman las tasas de recuperación $\alpha_c$ y $\alpha_h$ y la fracción $\theta$ de reinfecciones con FHD, y cuáles de estos parámetros quedan bien determinados por los datos?
   \item ¿Cómo evoluciona $\Rcero(t)$, y cuánto aportan a él la fiebre clásica y la hemorrágica?
-  \item ¿Qué aporta la B-PINN frente a las líneas de base de la sección~\ref{sec:linea-base} y frente al modelo de parámetros constantes?
+  \item ¿Qué aporta la B-PINN frente a las líneas de base de la sección~\ref{sec:linea-base}, la PINN determinista y el ajuste con parámetros constantes?
 \end{enumerate}
 
-\guia{Pendiente:
-\begin{itemize}
-  \item Partir de la propuesta aprobada (Anexo 02, no está en el repositorio) y explicar cómo cambió el alcance: la propuesta original incluía visualización georreferenciada, \emph{clustering} y simulación basada en agentes.
-  \item Las preguntas se redactaron según lo que hace \texttt{geo\_stego\_py}. Del plan anterior de esta guía quedan fuera: el pronóstico del resto del brote, $\mathcal{R}_e(t)$ (no se calcula) y la comparación entre el modelo simplificado y el completo. Decidir si se agregan o se mencionan como trabajo futuro.
-  \item Confirmar que la línea de base de la sección~\ref{sec:linea-base} es de máxima verosimilitud, como en el manuscrito base (párrafo de la sección~\ref{subsec:sciml}); su resumen menciona \emph{bootstrap}.
-  \item Las hipótesis de la sección~\ref{subsec:hipotesis} vienen del manuscrito base. Sus citas se verificaron el 2026-12-26; Halstead (1992) y Reiter (2010) están en \texttt{bibliografia.bib} pero no se citan porque no se pudo leer su texto. Falta decidir si se cita además una guía reciente de la OMS.
-\end{itemize}}
+\guia[Pendiente]{Partir de la propuesta aprobada (Anexo 02, no está en el repositorio) y explicar cómo cambió el alcance: la propuesta original incluía visualización georreferenciada, \emph{clustering} y simulación basada en agentes (la sección~\ref{subsec:trabajo-futuro} ya menciona retomar la componente georreferenciada).}

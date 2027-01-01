@@ -2,12 +2,12 @@
 \section{Configuración de modelo propuesto}
 \label{sec:modelo-propuesto}
 
-\guia{(3 págs.) Material: Zou et al.~\cite[secs.~2--3 y 4.2]{zou2024neuraluq}, Yang et al.~\cite{yang2021bpinns} y \texttt{examples/inverse\_sird.py} de NeuralUQ.}
+\guia[Instrucción]{(3 págs.)}
 
 \subsection{PINN para el problema inverso}
 \label{subsec:pinn}
 
-%%% BORRADOR v2 (2026-12-25; v2: oración del mínimo degenerado y guía con --method pinn). Notación del manuscrito base (d/dt, t_i, superíndices [c] y [h]) y de la sección 5.2.
+%%% BORRADOR v3 (2026-12-30; v2: oración del mínimo degenerado y guía con --method pinn; v3: los dos casos de parámetros en este trabajo; 2026-12-30 noche: oración de parámetros no identificados, ya no "mínimo degenerado"). Notación del manuscrito base (d/dt, t_i, superíndices [c] y [h]) y de la sección 5.2.
 
 Una red neuronal informada por la física (PINN)~\cite{raissi2019pinns} aproxima la solución de una ecuación diferencial con una red neuronal, y hace que la red cumpla la ecuación a través de su residuo.
 En el problema inverso, los parámetros desconocidos se estiman junto con la solución.
@@ -30,7 +30,8 @@ La entrada es el tiempo y la salida tiene una componente por estado.
 \paragraph{Parámetros desconocidos.}
 Un parámetro constante se trata como una variable entrenable más, igual que los pesos~\cite{raissi2019pinns}.
 Un parámetro que varía en el tiempo se aproxima con su propia red pequeña, $\mathbf{g}_{\boldsymbol{\varphi}}(t)$, con pesos $\boldsymbol{\varphi}$~\cite{kharazmi2021identifiability,millevoi2024pinn}.
-Las variables entrenables se agrupan en $\boldsymbol{\Theta} = (\boldsymbol{\vartheta}, \boldsymbol{\varphi})$.
+Este trabajo usa los dos casos: las tasas de transmisión son funciones del tiempo y los demás parámetros inferidos son constantes (sección~\ref{subsec:bpinn}).
+Las variables entrenables se agrupan en $\boldsymbol{\Theta} = (\boldsymbol{\vartheta}, \boldsymbol{\varphi})$, donde $\boldsymbol{\varphi}$ reúne los pesos de las redes de los parámetros y los parámetros constantes.
 
 \paragraph{Residuo.}
 El residuo mide cuánto se aparta la red de~\eqref{eq:edo-compacta}:
@@ -51,19 +52,13 @@ Con los datos $\{(t_i, \mathbf{y}_i)\}_{i=1}^{N_u}$ y los puntos de colocación 
 \end{equation}
 donde $\mathbf{H}$ selecciona las componentes observadas de $\mathbf{u}$ y $w_u, w_f > 0$ ponderan los dos términos; con $w_u = w_f = 1$ es la pérdida de Raissi et al.~\cite{raissi2019pinns}.
 El término de datos ajusta la red a las observaciones y el de física la obliga a cumplir el modelo, también entre los datos y en los estados no observados.
-La pérdida se minimiza con un optimizador de gradiente, como Adam o L-BFGS~\cite{raissi2019pinns}.
+La pérdida se minimiza con un optimizador de gradiente, como Adam~\cite{kingma2015adam} o L-BFGS~\cite{raissi2019pinns}.
 
 El resultado es una sola estimación de $\boldsymbol{\Theta}$, sin incertidumbre, y depende de los pesos $w_u$ y $w_f$, que se eligen a mano.
-Además, si los datos no identifican todos los parámetros, el mínimo puede ajustar bien los datos con valores sin sentido epidemiológico (sección~\ref{sec:linea-base}).
+Además, si los datos no identifican todos los parámetros, el mínimo da de todos modos un valor para cada uno, sin señalar cuáles quedan indeterminados (sección~\ref{sec:linea-base}).
 La formulación bayesiana de la sección~\ref{subsec:bpinn} resuelve estos problemas: los pesos se vuelven desviaciones de verosimilitudes gaussianas, y en lugar de un mínimo de~\eqref{eq:perdida-pinn} se obtiene una distribución posterior de $\boldsymbol{\Theta}$.
 La figura~\ref{fig:esquema-bpinn} muestra el esquema de la arquitectura, que se explica con más detalle en la sección~\ref{subsec:bpinn}.
 
-\guia{Pendiente:
-\begin{itemize}
-  \item En \texttt{geo\_stego\_py} la PINN determinista se entrena con \texttt{-{}-method pinn} (Adam, commit \texttt{2e5988a}); resultados en la guía de la sección~\ref{sec:linea-base}.
-  \item Ahí la pérdida es~\eqref{eq:perdida-pinn} separada por estado y por ecuación, con $w = N/(2\sigma^2)$ en cada término (así el factor frente a la suma es $1/(2\sigma^2)$), más la penalización $L^2$ de los pesos: es la log-posterior negativa~\eqref{eq:neglogpost}, salvo la priori de los sesgos. Así, la PINN determinista es el estimador MAP de la misma posterior, y la comparación con la B-PINN no depende de pesos elegidos a mano.
-  \item El ejemplo de la oración del mínimo degenerado: $\theta \to \num{2.4e-10}$ y $\alpha_h \to \num{0.0017}$ en seis semillas, con mejor MSE de datos que la B-PINN.
-\end{itemize}}
 
 %%% Subsecciones largas en archivos propios.
 \input{reporte_tecnico/05a_bpinn}

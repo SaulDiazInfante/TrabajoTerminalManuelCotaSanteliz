@@ -2,36 +2,137 @@
 \section{Análisis de datos de entrada}
 \label{sec:datos}
 
-\guia{(3 págs.) Material: el repositorio del manuscrito base (\texttt{python\_code/data/reference/raw\_data}).
-Todo número de esta sección debe salir de un script, no escribirse a mano.}
+%%% BORRADOR v4 (2027-01-01; v4: el agrupamiento espacial pasa al Apéndice F). BORRADOR v3 (2026-12-31; v2: verosimilitud semanal de Z y Y^h, theta constante; v3: datos combinados, guías depuradas, agrupamiento sin la edad de 294 con scripts/clustering.py). Fuente: el repositorio fd_fhd_hmo_2010 (notebooks 00_*.ipynb) y scripts/figuras_reporte.py y scripts/clustering.py de ese repositorio, que generan las dos figuras y todas las cifras de esta sección.
+
+\guia[Instrucción]{(3 págs.)}
+\guia[Respaldo]{Las cifras y las figuras del registro salen de \texttt{scripts/figuras\_reporte.py} (serie semanal) y \texttt{scripts/clustering.py} (agrupamiento y mapa) de \texttt{fd\_fhd\_hmo\_2010}; las de los datos combinados, de \texttt{data/combined\_cols.csv} y \texttt{data/synthetic\_cols.csv} de \texttt{geo\_stego\_py}. Ningún número se escribe a mano.}
 
 \subsection{Fuente y descripción}
-\guia{Institución que generó los datos, periodo, registros nominales frente a agregados, variables usadas, unidad temporal (semana epidemiológica) y total de casos FD y FHD.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
+\label{subsec:datos-fuente}
+
+Los datos son el registro nominal de los casos de dengue confirmados por laboratorio en la ciudad de Hermosillo en 2010, generado por el sistema de vigilancia de la Secretaría de Salud del Estado de Sonora.
+El archivo contiene \num{2728} registros, uno por caso, con fechas de inicio de síntomas del 30 de enero al 31 de diciembre de 2010.
+Cada caso está clasificado como fiebre por dengue clásico (FD, \num{2335} casos) o fiebre hemorrágica por dengue (FHD, 393 casos).
+El total es casi igual a los \num{2730} casos que Reyes-Castro et al.~\cite{reyescastro2017spatio} lograron geocodificar de los \num{2843} confirmados ese año.
+
+Cada registro tiene tres grupos de variables:
 \begin{itemize}
-  \item El tiempo se mide en semanas; los datos cubren de la semana 27 a la 53 de 2010.
-\end{itemize}}
+  \item \textbf{Clínicas y de laboratorio:} sexo, edad, institución que atendió el caso, fecha y semana epidemiológica de inicio de síntomas, hospitalización, hemorragia, defunción y resultados de las pruebas (antígeno NS1, IgM e IgG por ELISA y aislamiento viral).
+  \item \textbf{Geográficas:} el domicilio y sus coordenadas.
+  \item \textbf{Censales:} indicadores del Censo de Población y Vivienda 2010 del área geoestadística básica (AGEB) donde vive el caso, entre ellos la densidad de población y el grado de marginación urbana.
+\end{itemize}
+
+El cuadro~\ref{tab:datos-resumen} resume el registro.
+Hubo más casos en mujeres que en hombres, y la mediana de edad fue de 28 años.
+Se hospitalizó al \qty{41}{\percent} de los casos de FHD y al \qty{11}{\percent} de los de FD, y de las cuatro defunciones registradas, tres fueron casos de FHD.
+Los 25 aislamientos virales del registro son de DENV-1.
+
+\begin{table}[htb]
+  \centering
+  \caption{Resumen del registro nominal de casos confirmados de dengue en Hermosillo, 2010.}
+  \label{tab:datos-resumen}
+  \begin{tabular}{lrr}
+    \hline
+                                   & FD           & FHD \\
+    \hline
+    Casos                          & \num{2335}   & 393 \\
+    Hospitalizados                 & 256          & 162 \\
+    Con hemorragia                 & 133          & 76  \\
+    Defunciones                    & 1            & 3   \\
+    \hline
+    \multicolumn{3}{l}{Total: \num{2728} casos; \num{1569} mujeres y \num{1159} hombres.} \\
+    \multicolumn{3}{l}{Pruebas positivas: NS1 \num{1491}, IgM 811, IgG 64; aislamiento viral 25 (DENV-1).} \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Para este trabajo solo se usan dos variables derivadas del registro: los conteos semanales de casos de FD y de FHD.
+Las variables clínicas, geográficas y censales se usaron en el análisis exploratorio de la sección~\ref{subsec:datos-exploratorio}.
 
 \subsection{Preprocesamiento}
-\guia{De registros nominales a incidencia semanal, ventana de análisis, incidencia acumulada y escalamiento; cada paso con el script que lo hace.}
-\guia{Pendiente, movido de la sección~\ref{subsec:bpinn}:
-\begin{itemize}
-  \item Escalamiento: todos los estados se dividen entre una constante común $c = 10^{5}$ antes del entrenamiento, porque las poblaciones difieren en varios órdenes de magnitud (unos \num{137700} mosquitos susceptibles frente a, como máximo, unos \num{7} casos hemorrágicos simultáneos).
-  \item Las tasas de reclutamiento $\Lambda_M$, $\Lambda_S$ y $\Lambda_{S_{-1}}$ y la población humana total $N_H$ también se dividen entre $c$.
-  \item Por qué hay que escalar $N_H$: las fuerzas de infección son bilineales; si $N_H$ no se escalara, cada término $\beta b M_i S / N_H$ quedaría $c$ veces más pequeño, y $\beta_H$ y $\beta_M$ casi no dejarían huella en el residuo de la EDO.
-  \item Datos combinados (\texttt{combined\_cols.csv}, los de la mejor corrida): son la solución sintética con las columnas $Z$ y $Y_{-1}^{[h]}$ reemplazadas por los casos reales FD y FHD de 2010; los otros diez estados siguen siendo sintéticos.
-  \item Los conteos reales son totales semanales, mientras que los $Z$ y $Y_{-1}^{[h]}$ sintéticos están en casos por día; por eso cada conteo semanal se divide entre \num{7}, se coloca a la mitad de su semana ($t = w + 0.5$) y se interpola linealmente entre semanas. Los totales semanales del resultado coinciden con los conteos reales.
-\end{itemize}}
+\label{subsec:datos-preprocesamiento}
+
+El preprocesamiento se hizo en Python con \texttt{pandas} y \texttt{geopandas}, y tiene cuatro pasos.
+
+\paragraph{Fecha y semana.}
+La fecha de inicio de síntomas se convierte a fecha, y de ella se obtienen el día del año, el mes y la semana ISO.
+La clasificación FD o FHD se codifica como dos variables indicadoras.
+El resultado se guarda en una tabla con una fila por caso.
+
+\paragraph{Conteos semanales.}
+Los casos de cada tipo se suman por semana de inicio de síntomas.
+La ventana de análisis va de la semana 27 a la 52; fuera de ella quedan solo cinco casos aislados, de las semanas 4 a 26.
+En la ventana hay \num{2331} casos de FD y 392 de FHD.
+Estas dos series de 26 valores son los únicos datos reales del modelo.
+
+\paragraph{Paso a la escala del modelo.}
+El modelo de la sección~\ref{sec:modelo} mide el tiempo en semanas, pero sus estados de casos reportados están en casos por día.
+Por eso cada conteo semanal se divide entre siete, se coloca a la mitad de su semana ($t = w + 0.5$) y se interpola linealmente entre semanas.
+Con esta construcción, la suma de cada semana de la serie interpolada coincide con el conteo real.
+La serie de FD corresponde al estado $Z$ de casos de FD reportados y la de FHD al estado $Y_{-1}^{[h]}$; los otros diez estados del modelo no se observan.
+La serie interpolada completa los archivos de datos y sirve para graficar, pero en la verosimilitud solo entran los valores semanales, en $t = w + 0.5$ (sección~\ref{sec:entrenamiento}).
+
+\paragraph{Datos combinados.}
+Los datos que usa la B-PINN son una tabla de \num{280000} filas, una malla uniforme de la semana 27 a la 53, con una columna para cada uno de los doce estados del modelo.
+Las columnas de $Z$ y $Y_{-1}^{[h]}$ son las series interpoladas de los casos reales.
+Las otras diez son sintéticas: son la solución del modelo con los parámetros constantes de la sección~\ref{subsec:linea-base-constantes}, evaluada en la misma malla.
+Así, la B-PINN tiene valores para los mosquitos, los susceptibles y los recuperados, que no se miden, pero esos valores son los de un ajuste previo con tasas de transmisión constantes (sección~\ref{subsec:datos-calidad}).
+
+\paragraph{Escalamiento.}
+Antes del entrenamiento, todos los estados se dividen entre una constante común $c = 10^{5}$, porque sus magnitudes difieren en varios órdenes: hay hasta unos \num{137700} mosquitos susceptibles y, como máximo, unos ocho casos de FHD en un mismo instante ($Y_{-1}^{[h]} \le \num{7.6}$).
+Las tasas de reclutamiento y la población humana total $N_H$ también se dividen entre $c$.
+Escalar $N_H$ es necesario porque las fuerzas de infección son bilineales: sin ese ajuste, cada término de la forma $\beta\, b\, M_i S / N_H$ quedaría $c$ veces más pequeño, y $\beta_H$ y $\beta_M$ casi no influirían en el residuo de la ecuación.
 
 \subsection{Análisis exploratorio}
-\guia{Serie semanal FD y FHD (figura), proporción FHD/FD en el tiempo, semana del pico y crecimiento inicial.}
+\label{subsec:datos-exploratorio}
+
+\paragraph{Curva epidémica.}
+La figura~\ref{fig:serie-semanal} muestra los conteos semanales.
+Hasta la semana 34 hay a lo más seis casos por semana.
+Desde la semana 35 los casos crecen rápido: entre las semanas 35 y 40, un ajuste log-lineal da una tasa de crecimiento de 0.63 por semana, es decir, los casos se duplicaron aproximadamente cada semana.
+Ambas series alcanzan su máximo en la semana 42, con 325 casos de FD y 53 de FHD.
+Las semanas 38 a 46 concentran el \qty{90}{\percent} de los casos.
+Después de la semana 45 los casos bajan rápidamente y casi desaparecen en la semana 51.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/serie_semanal.pdf}
+  \caption{Arriba: casos semanales de FD y de FHD por semana de inicio de síntomas, semanas 27 a 52 de 2010.
+  Abajo: fracción de casos de FHD en cada semana con al menos 20 casos; la línea discontinua es la fracción global (0.144).}
+  \label{fig:serie-semanal}
+\end{figure}
+
+\paragraph{Fracción de FHD.}
+En toda la ventana, el \qty{14.4}{\percent} de los casos fue de FHD.
+La fracción no es constante (figura~\ref{fig:serie-semanal}, abajo): es mayor al inicio del brote (0.25 en la semana 36), baja a cerca de 0.11 en las semanas 40 y 41, y vuelve a subir hasta 0.15--0.19 al final.
+Esta variación podría reflejar una fracción $\theta$ de reinfecciones con FHD que cambia en el tiempo, pero también el ruido de conteos pequeños; en este trabajo $\theta$ se infiere como una constante (sección~\ref{subsec:bpinn}).
+Cerca del pico, los conteos de FHD también oscilan de una semana a otra: 53, 34 y 52 casos en las semanas 42 a 44.
+
+\paragraph{Agrupamiento espacial.}
+Un agrupamiento con K-means de los casos desde la semana 35, descrito en el Apéndice~F, separa casi exactamente el norte y el sur de la ciudad.
+Las AGEB en las que predomina el grupo del norte tienen casi el doble de incidencia que las del sur, 53.1 frente a 27.7 casos por cada \num{10000} habitantes, pero la fracción de FHD es casi igual en ambos grupos (\qty{14.5}{\percent} y \qty{14.1}{\percent}) y sus picos están a una semana de distancia.
+Por eso el modelo de la sección~\ref{sec:modelo} trata la ciudad como una sola población; la diferencia de incidencia entre el norte y el sur queda como motivación para un modelo espacial en trabajo futuro.
 
 \subsection{Calidad y limitaciones de los datos}
-\guia{Subregistro (parámetro $p$) y retrasos de notificación.
-\textbf{Verificar}: los conteos semanales de \texttt{frequency\_per\_week\_*.csv} son todos múltiplos de \num{9} (¿factor de expansión?); aclararlo con la fuente antes de modelar.}
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
+\label{subsec:datos-calidad}
+
 \begin{itemize}
-  \item Hay solo 26 conteos semanales de FD y FHD en la ventana (semanas 27 a 52); entre ellos los valores son interpolación lineal. Con \num{10000} puntos de entrenamiento, cada semana real aparece unas \num{385} veces en la verosimilitud.
-  \item Los puntos de prueba de la partición aleatoria están sobre la misma interpolación, así que para $Z$ y $Y_{-1}^{[h]}$ no son observaciones independientes: el MSE de prueba no detecta el sobreajuste al ruido semanal (ver la sección~\ref{sec:entrenamiento}).
-  \item Los conteos de FHD oscilan de una semana a otra cerca del pico (por ejemplo 53, 34 y 52 casos en las semanas 42 a 44).
+  \item \textbf{Estados sintéticos.} Diez de los doce estados de los datos combinados no son observaciones, sino la solución de un ajuste con parámetros constantes.
+  Lo que la B-PINN infiera sobre todo de ellos, como la separación de $\beta_H$ y $\beta_M$, es una prueba de recuperación y no un resultado sobre el brote (sección~\ref{sec:conclusiones}).
+  \item \textbf{Subregistro.} El registro solo incluye casos confirmados por laboratorio.
+  La mayoría de las infecciones no se registra (sección~\ref{subsec:hipotesis}); por eso el modelo compara los datos con una fracción $p$ de sus casos de FD.
+  \item \textbf{Pocos datos independientes.} Hay solo 26 conteos semanales de cada tipo, y entre ellos los valores son interpolaciones.
+  Si la verosimilitud usara los \num{10000} puntos de entrenamiento de la serie interpolada, cada semana real aparecería unas \num{385} veces; por eso $Z$ y $Y_{-1}^{[h]}$ se evalúan solo en sus puntos semanales (sección~\ref{sec:entrenamiento}).
+  Con la partición aleatoria, solo tres semanas (34, 36 y 51) quedan fuera de la verosimilitud (sección~\ref{subsec:metricas}); los demás puntos de prueba caen sobre la interpolación de semanas que sí se usan, así que no son observaciones independientes.
+  \item \textbf{Ruido semanal.} Los conteos, sobre todo los de FHD, oscilan de una semana a otra cerca del pico, y el modelo puede sobreajustar esas oscilaciones; así ocurrió con una desviación de la verosimilitud menor que la final (sección~\ref{subsec:hiperparametros}).
+  \item \textbf{Errores de captura.} Hay al menos una edad imposible (294 años); ese caso se excluyó del agrupamiento; incluirlo solo cambia de grupo a otro caso.
+  \item \textbf{Definición de semana.} Los conteos usan la semana ISO, que empieza en lunes, mientras que la semana epidemiológica del registro empieza en domingo; las dos difieren en 418 casos. En 386 de ellos el inicio de síntomas fue en domingo, que la semana epidemiológica asigna a la semana siguiente; los otros 32 parecen errores de captura de la fecha o de la semana.
+\end{itemize}
+
+\guia[Instrucción]{Regla de privacidad: el registro tiene domicilios y coordenadas de personas; solo se publican agregados por AGEB, nunca los mapas por caso de \texttt{fd\_fhd\_hmo\_2010}.}
+
+\guia[Pendiente]{\begin{itemize}
+\item Confirmar con el asesor el origen exacto del archivo (¿es la base geocodificada de Reyes-Castro et al.?) y si puede describirse como de la Secretaría de Salud del Estado de Sonora.
+\item Decidir si los conteos semanales deben usar la semana epidemiológica del registro (\texttt{S\_E\_\_INICI}) en lugar de la semana ISO; cambiarla movería 418 casos y obligaría a regenerar los datos de \texttt{geo\_stego\_py}.
+\item Decidir si se agrega a la lista de limitaciones que los retrasos de notificación no se pueden evaluar: el archivo no tiene una fecha de notificación identificable.
 \end{itemize}}

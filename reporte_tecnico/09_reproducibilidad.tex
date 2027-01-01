@@ -2,13 +2,53 @@
 \section{Reproducibilidad, difusión y licencias}
 \label{sec:reproducibilidad}
 
-\guia{(1 pág.) Sección añadida porque la plantilla pide acceso al material para replicar cada etapa, impacto y difusión, y licencias de software.
+\guia[Instrucción]{No citar ni mencionar \texttt{fd\_fhd\_hmo\_2010} en el texto: es solo el repositorio del análisis exploratorio inicial y no se presenta (decisión del usuario, 2026-12-31).}
+\guia[Instrucción]{(1 pág.) Sección añadida porque la plantilla pide acceso al material para replicar cada etapa, impacto y difusión, y licencias de software.
 Repositorio (\ttrepositorio), cómo crear el entorno (versiones de Python, TensorFlow y NeuralUQ) y qué comando genera cada figura y tabla.
 Licencias: la del código propio; la de NeuralUQ, que \emph{no declara licencia} en su repositorio (consultarlo con los autores o solo enlazarlo); las condiciones de uso de los datos de salud; y la de la plantilla (CC BY 4.0, Olivia Gutú).
 Difusión: presentaciones, carteles y un posible artículo derivado.}
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24):
-\begin{itemize}
-  \item Comando de la mejor corrida: \texttt{geo-stego-py --data data/combined\_cols.csv --state-noise z=0.3 Y\_m1\_h=0.3 --pde-sigma f12=2e-5 --infer theta alpha\_c alpha\_h --train-sampling random --seed 1234 --num-burnin 1000 --num-samples 4000}, en Slurm con \texttt{--cpus-per-task=8} y \texttt{--mem=32G}.
-  \item Cada corrida guarda \texttt{run.log} (comando, equipo, versiones, configuración completa y tiempos), \texttt{predictions.npz} (permite rehacer figuras y métricas sin repetir HMC), la salida de Slurm y el resultado de \texttt{sacct}.
-  \item La semilla no garantiza resultados idénticos con varios hilos de TensorFlow (sección~\ref{sec:entrenamiento}).
+%%% BORRADOR v1 (2026-12-31). Fuentes: README.md, pyproject.toml, LICENSE, scripts/chains.sbatch y scripts/submit_chains.sh de geo_stego_py; repositorio y README de NeuralUQ (consultados el 2026-12-31: sin licencia declarada; sección "Cite NeuralUQ" con la entrada zou2024neuraluq; equipo en "The Team").
+
+\paragraph{Código y entorno.}
+Todo el análisis se hace con el paquete \texttt{geo\_stego\_py}, escrito para este trabajo (\ttrepositorio).
+Requiere Python 3.12, TensorFlow 2.20 o 2.21, TensorFlow Probability 0.25 y \texttt{tf\_keras}, declarados en su archivo \texttt{pyproject.toml}, y se instala con \texttt{pip install -e .} en un entorno virtual.
+Incluye una copia modificada de NeuralUQ~\cite{zou2024neuraluq}, de modo que no hace falta instalar NeuralUQ por separado; su README lista cada cambio respecto al original.
+Las pruebas unitarias se ejecutan con \texttt{pytest}.
+La versión del código que produce los resultados de este reporte se archivará en Zenodo, que le asigna un DOI, para que pueda citarse y recuperarse sin depender del repositorio.
+
+\paragraph{Datos.}
+La carpeta \texttt{data} del repositorio contiene los datos combinados de la sección~\ref{sec:datos}, en \texttt{combined\_cols.csv}, y la solución con parámetros constantes de la sección~\ref{subsec:linea-base-constantes}, en \texttt{synthetic\_cols.csv}.
+El registro nominal de casos tiene domicilios y coordenadas de personas, así que no se distribuye; las figuras de la sección~\ref{sec:datos} solo muestran agregados por AGEB.
+
+\paragraph{Ejecución.}
+La configuración actual se ejecuta en Slurm desde la raíz del repositorio con
+\begin{center}
+  \small\texttt{OUT\_PREFIX=leapfrog150 bash scripts/submit\_chains.sh -{}-leapfrog-steps 150 -{}-num-burnin 5000}
+\end{center}
+El script lanza las ocho cadenas como un arreglo, cada una con 8 CPU, \qty{32}{\giga\byte} de memoria y un límite de \qty{8}{\hour}; cada tarea entrena primero la PINN determinista de su semilla y empieza la cadena en sus pesos.
+Al terminar las ocho, ejecuta \texttt{geo-stego-chains}, que calcula los diagnósticos de convergencia conjuntos.
+Cada ejecución guarda su comando, el equipo, las versiones, la configuración completa y los tiempos en \texttt{run.log}, y las predicciones en \texttt{predictions.npz}, con las que se rehacen las figuras y las métricas sin repetir HMC.
+Las cifras y figuras de la sección~\ref{sec:desempeno} las produce \texttt{scripts/report\_figures.py} a partir de esas predicciones; y el cuadro~\ref{tab:convergencia}, el archivo \texttt{diagnostics.csv} de cada ejecución.
+Con varios hilos, TensorFlow no es determinista, así que la misma semilla no garantiza muestras idénticas, aunque sí la misma posterior.
+
+\paragraph{Licencias.}
+El código de \texttt{geo\_stego\_py} se distribuye con la licencia MIT, salvo la copia modificada de NeuralUQ, que pertenece a sus autores.
+NeuralUQ fue desarrollada por Zongren Zou y Xuhui Meng, bajo la supervisión de George Em Karniadakis, en la Universidad Brown, y se cita como lo piden sus autores~\cite{zou2024neuraluq}; el README de \texttt{geo\_stego\_py} les da el crédito y lista cada cambio hecho a la copia.
+\todo{Licencia de la plantilla del reporte y condiciones de uso de los datos de salud.}
+
+\paragraph{Difusión.}
+\todo{Presentaciones, carteles o artículo derivado.}
+
+\guia[Pendiente]{\begin{itemize}
+\item DOI de Zenodo para \texttt{geo\_stego\_py}: obtenerlo cuando el código deje de cambiar (intención del usuario, 2026-12-31; aún no se crea). Entonces, poner en el texto la versión y el DOI, agregar una entrada en \texttt{bibliografia.bib} y citarla aquí y en la sección~\ref{sec:linea-base} o donde se describa el código.
+\item El repositorio de \texttt{geo\_stego\_py} es público (API de GitHub, 2027-01-01: \texttt{visibility: public}, licencia MIT). Antes de entregar, subir los cambios locales para que coincida con lo que describe el reporte.
+\item Licencia de NeuralUQ: su repositorio no declara ninguna (página de GitHub y API, \texttt{license: null}, consultadas el 2026-12-31), y su README no dice nada sobre uso o redistribución; solo pide citarla con \texttt{zou2024neuraluq}, que es la entrada que ya usa el reporte. Decidir si se pide a los autores permiso explícito para redistribuir la copia modificada o si basta la atribución.
+\item Verificar la licencia de la plantilla (la guía original decía CC BY 4.0, Olivia Gutú; no aparece en los archivos del repositorio del reporte) y las condiciones de uso de los datos de salud.
+\end{itemize}}
+
+\guia[Respaldo]{\begin{itemize}
+\item Comando de la configuración actual, desde la raíz del repositorio: \texttt{OUT\_PREFIX=leapfrog150 bash scripts/submit\_chains.sh -{}-leapfrog-steps 150 -{}-num-burnin 5000}. \texttt{scripts/chains.sbatch} fija el resto (datos combinados, ruidos, \texttt{-{}-pde-sigma f12=2e-5} (variable \texttt{PDE\_SIGMA}), \texttt{-{}-infer theta alpha\_c alpha\_h}, \texttt{-{}-weekly-states z Y\_m1\_h}, partición aleatoria con \texttt{-{}-split-seed 1234}, \texttt{-{}-hmc-adaptation windowed}, \num{4000} muestras; Slurm con 8 CPU, \qty{32}{\giga\byte} y \qty{8}{\hour} por cadena), entrena primero la PINN de cada semilla (\texttt{-{}-method pinn}, \num{50000} iteraciones, tasa \num{0.01}) y empieza la cadena en sus pesos (\texttt{-{}-init-weights}), y encola \texttt{geo-stego-chains}, que escribe los diagnósticos conjuntos. Con ocho semillas (1234, 2027, 31415, 4242, 777, 9001, 2718 y 1618) es el job 2309936, la referencia actual. La variable \texttt{PDE\_SIGMA} (por defecto \texttt{f12=2e-5}) da las $\sigma_f$ a la PINN y a la cadena; la ejecución con $\sigma_f = \num{2e-5}$ también en $r_{Y_{-1}^{[h]}}$ (job 2313240) fue \texttt{PDE\_SIGMA="f12=2e-5 f10=2e-5" OUT\_PREFIX=f10\_2e-5 bash scripts/submit\_chains.sh -{}-leapfrog-steps 150 -{}-num-burnin 5000}.
+\item Cada ejecución guarda \texttt{run.log} (comando, equipo, versiones, configuración completa y tiempos), \texttt{predictions.npz} (permite rehacer figuras y métricas sin repetir HMC), \texttt{chain\_samples.csv} y \texttt{diagnostics.csv} (convergencia), la salida de Slurm y el resultado de \texttt{sacct}.
+\item El entorno del clúster usa el módulo \texttt{python/3.12.3} y una instalación editable con \texttt{pip -{}-user}; el \texttt{.venv} del repositorio es de Python 3.9 y no sirve (el paquete pide 3.12 o más).
+\item La semilla no garantiza resultados idénticos con varios hilos de TensorFlow (sección~\ref{sec:entrenamiento}).
 \end{itemize}}

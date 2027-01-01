@@ -1,51 +1,21 @@
 \subsection{Correspondencia con el ejemplo SIRD de NeuralUQ}
 \label{subsec:sird}
 
-%%% BORRADOR v3 (2026-12-24). SIRD: examples/inverse_sird.py de NeuralUQ original; este trabajo: geo_stego_py y la corrida 2281742.
+%%% BORRADOR v7 (2027-01-01; v7: el cuadro y su guía pasan al Apéndice D). BORRADOR v6 (2026-12-31; v6: fila HMC con las ocho cadenas del job 2309936). BORRADOR v5 (2026-12-30, noche; v5: fila HMC con el job 2307610: ventanas, L = 150, inicio en la PINN). BORRADOR v4 (2026-12-30). SIRD: examples/inverse_sird.py de NeuralUQ original; este trabajo: geo_stego_py y el job 2303829 (tres cadenas; v4: constantes escalares, datos semanales, varias cadenas).
 %%% v3: las listas "Qué se reutiliza" y "Qué es nuevo" de v2 se fusionaron en la tabla (columna Motivo).
 
 La implementación parte del ejemplo SIRD de COVID-19 de Zou et al.~\cite[sec.~4.2]{zou2024neuraluq}, cuyo código se distribuye con NeuralUQ (\texttt{examples/inverse\_sird.py}).
 En ese ejemplo, una red aproxima los estados $(I, R, D)$, tres redes bayesianas pequeñas aproximan las tasas $\beta(t)$, $\gamma(t)$ y $\nu(t)$, y HMC muestrea la posterior con una verosimilitud gaussiana de datos y otra de física.
-Este trabajo conserva esa estructura y la extiende al modelo de dos cepas de la sección~\ref{sec:modelo}.
-La tabla~\ref{tab:sird} resume qué se reutiliza y qué cambia, y por qué; los valores de este trabajo son los de la mejor corrida (sección~\ref{sec:entrenamiento}).
+Este trabajo conserva esa estructura y la extiende al modelo de dos cepas de la sección~\ref{sec:modelo}, con cuatro diferencias principales.
+Los datos combinan dos series reales, evaluadas solo en sus puntos semanales, con diez estados sintéticos (sección~\ref{sec:datos}).
+Las salidas de la red de estados y de los parámetros se reescalan~\eqref{eq:surrogate}--\eqref{eq:reparam}, porque las componentes tienen órdenes de magnitud muy distintos, y la priori queda centrada en valores ancla constantes.
+Las tres constantes inferidas son escalares y no funciones del tiempo.
+Y el muestreo usa ocho cadenas que empiezan en el punto de la PINN determinista, adapta una matriz de masa diagonal y usa trayectorias tres veces más largas (sección~\ref{sec:entrenamiento}).
+El cuadro~\ref{tab:sird} del Apéndice~D detalla qué se reutiliza y qué cambia, con su motivo.
 
-\begin{table}[!htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.2}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\begin{tabular}{L{2.0cm} L{3.2cm} L{4.6cm} L{4.8cm}}
-\hline
- & \textbf{SIRD~\cite{zou2024neuraluq}} & \textbf{Este trabajo} & \textbf{Motivo} \\
-\hline
-Igual en ambos & \multicolumn{3}{L{13.2cm}}{Estructura del programa (procesos, verosimilitudes, modelo e inferencia); poblaciones entre \num{e5}; redes $[1, 20, 1]$ para las funciones inferidas; prioris $\mathcal{N}(0, \num{0.5}^2)$ para la red de estados y $\mathcal{N}(0, 1)$ para las demás, con pesos iniciales nulos; colocación en los puntos de entrenamiento; HMC adaptativo con \num{50} pasos \emph{leapfrog}; bandas de media $\pm 2$ desviaciones estándar.} \\
-\hline
-Datos & Italia, diarios, reales & Semanas \numrange{27}{53}; $Z$ y $Y_{-1}^{[h]}$ reales, diez estados sintéticos (sección~\ref{sec:datos}) & Los sintéticos separan $\beta_H$ de $\beta_M$ y la transmisión de la recuperación \\
-Partición & Días \numrange{0}{159}; pronóstico hasta el \num{199} & \num{10000} de las \num{280000} filas, al azar en toda la ventana & Con el tramo inicial, los estados quedaban sin datos tras la semana \num{47.8} \\
-Modelo & \num{4} compartimentos; \num{3} residuos & \num{11} compartimentos; \num{13} residuos, con $r_Z$ y $r_N$ & Fuerzas de infección cruzadas~\eqref{eq:fuerzas-t}; la conservación es un residuo y no elimina un estado \\
-Red de estados & $[1, 100, 100, 3]$, softplus & $[1, 20, 20, 12]$, softplus reescalada~\eqref{eq:surrogate} & Estados de órdenes de magnitud muy distintos \\
-Entrada & $\num{0.01}\,t$ & $(t - 40)/13$ & Lleva las semanas a $[-1, 1]$ \\
-Funciones inferidas & $\beta$, $\gamma$, $\nu$; softplus & $\beta_H$, $\beta_M$, $\alpha_c$, $\alpha_h$, $\theta$; softplus o sigmoide ancladas, \eqref{eq:beta-t} y~\eqref{eq:reparam} & Priori centrada en los parámetros constantes; $\theta$ es una fracción \\
-$\boldsymbol{\sigma}_u$ & \num{0.1} común & $\varepsilon_k s_k$~\eqref{eq:sigma-u}, con $\varepsilon_k = \num{0.1}$, y \num{0.3} para $Z$ y $Y_{-1}^{[h]}$ & Escalas distintas; los datos reales son más ruidosos \\
-$\boldsymbol{\sigma}_f$ & \num{0.02} común & \num{0.02}; \num{5e-4} para $Y_{-1}^{[h]}$ y \num{2e-5} para $r_Z$ & Esas dos ecuaciones tienen términos mucho menores que \num{0.02} \\
-HMC & \emph{Burn-in} \num{2000}, \num{1000} muestras, paso inicial \num{0.01} & \emph{Burn-in} \num{1000}, \num{4000} muestras, paso inicial \num{e-4}; aceptación \num{0.452} & \num{10000} puntos en lugar de \num{160} agudizan la posterior (sección~\ref{sec:entrenamiento}) \\
-Derivadas & --- & $\mathcal{R}_0(t)$~\eqref{eq:R0t} & Interpretación epidemiológica \\
-Código & NeuralUQ; \texttt{model.predict} & Copia simplificada; grafo de predicción construido una vez & \texttt{model.predict} hace crecer el grafo en cada llamada \\
-\hline
-\end{tabular}
-\caption{Correspondencia entre el ejemplo SIRD de NeuralUQ y la B-PINN de este trabajo: lo que se reutiliza (primera fila) y lo que cambia, con su motivo.}
-\label{tab:sird}
-\end{table}
+
 
 \paragraph{Comparación con el modelo de parámetros constantes.}
-La priori de las funciones inferidas está centrada en el modelo de parámetros constantes~\eqref{eq:priori-funciones}, que queda como caso particular.
-Si en la posterior $\beta_H(t)\beta_M(t)$ resulta prácticamente constante, el modelo más simple, con parámetros constantes, basta.
-
-\guia{Pendiente, de los resultados de geo\_stego\_py (2026-12-24), calculado de \texttt{predictions.npz} de la mejor corrida (job 2281742):
-\begin{itemize}
-  \item La media posterior de $\beta_H(t)\beta_M(t)$ va de \num{1.80e-3} a \num{2.15e-3} en la ventana de datos (\qty{18}{\percent} de su promedio, \num{1.97e-3}), y su desviación estándar posterior promedio es \num{1.5e-4}.
-  Una constante igual a ese promedio, o al producto de referencia (\num{1.96e-3}), queda dentro de la banda $\pm 2$ desviaciones estándar en toda la ventana.
-  \item Este resultado es el esperado y no es una prueba: los diez estados sintéticos vienen de una solución con parámetros constantes.
-  \item La comparación completa (experimento E7) no se ha hecho: falta una corrida con parámetros constantes y la misma configuración, y compararlas con un criterio común (por ejemplo, el MSE de las filas reservadas). Sus resultados irían en la sección~\ref{sec:desempeno}.
-\end{itemize}}
+El modelo de parámetros constantes es un caso particular de la B-PINN: el de redes de las tasas de transmisión con salida constante.
+Si en la posterior $\beta_H(t)\beta_M(t)$ resulta prácticamente constante, el modelo más simple basta.
+Entre las semanas 35 y 50 así ocurre (sección~\ref{subsec:resultados-parametros}), pero, como los estados sintéticos vienen de un modelo de tasas constantes, eso no es evidencia de que la transmisión real fuera constante (sección~\ref{subsec:comparacion}).

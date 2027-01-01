@@ -1,0 +1,110 @@
+\chapter*{Apéndice E: Detalles del muestreo y de la convergencia}
+\addcontentsline{toc}{chapter}{Apéndice E: Detalles del muestreo y de la convergencia}
+
+
+\pagestyle{fancy}
+\fancyhead[RO, LE]{\scriptsize\thepage}
+\fancyhead[RE]{\textcolor{colorunison}{Apéndice E: Detalles del muestreo y de la convergencia}}
+\fancyhead[LO]{ } 
+
+%%% Creado el 2027-01-01 con el texto que salió de las secciones 6.1 y 6.3 (sin cambios de contenido).
+
+Este apéndice completa las secciones~\ref{subsec:hmc} y~\ref{subsec:convergencia}: describe el algoritmo de HMC y los dos esquemas de adaptación, y recorre el efecto de cada cambio de configuración del cuadro~\ref{tab:convergencia}, incluido el análisis de la cresta de $\theta$ y $\alpha_h$.
+
+\section*{Monte Carlo hamiltoniano}
+HMC trata a $\mathbf{q}$ como la posición de una partícula con energía potencial $U(\mathbf{q})$, igual a menos el logaritmo de la densidad posterior~\cite[sec.~3.1]{neal2011hmc}; en este trabajo, $U$ es~\eqref{eq:neglogpost}.
+A cada posición se le agrega un momento $\mathbf{p} \sim \mathcal{N}(\mathbf{0}, \mathbf{M})$, con energía cinética $K(\mathbf{p}) = \mathbf{p}^{\top} \mathbf{M}^{-1} \mathbf{p} / 2$, donde $\mathbf{M}$ es la matriz de masa.
+Cada iteración tiene dos pasos~\cite[sec.~3.2]{neal2011hmc}:
+\begin{enumerate}[(i)]
+  \item se toma un momento nuevo $\mathbf{p}$ de su distribución normal, independiente del anterior;
+  \item a partir de $(\mathbf{q}, \mathbf{p})$ se simula la dinámica hamiltoniana con $L$ pasos \emph{leapfrog} de tamaño $\varepsilon$, y el punto final $(\mathbf{q}^{\ast}, \mathbf{p}^{\ast})$ se acepta como muestra nueva con probabilidad
+  \begin{equation}
+    \min\bigl\{1, \exp\bigl[H(\mathbf{q}, \mathbf{p}) - H(\mathbf{q}^{\ast}, \mathbf{p}^{\ast})\bigr]\bigr\},
+    \qquad H = U + K;
+    \label{eq:aceptacion-hmc}
+  \end{equation}
+  si se rechaza, la muestra nueva repite a la anterior.
+\end{enumerate}
+El integrador \emph{leapfrog} es reversible y conserva el volumen~\cite[sec.~2.3]{neal2011hmc}, por lo que la regla~\eqref{eq:aceptacion-hmc} deja invariante la posterior; los rechazos solo corrigen el error de discretización de $H$.
+El momento aleatorio es lo que hace que la cadena explore: cada trayectoria sale en una dirección nueva, y el gradiente de $U$ la curva hacia las regiones de mayor densidad.
+
+El tamaño del paso es el hiperparámetro decisivo.
+Un paso grande produce muchos rechazos~\cite[sec.~4.2]{neal2011hmc}, y su límite de estabilidad lo fija la dirección más restringida de la posterior; en cambio, el número de pasos necesarios para recorrer la posterior lo fija la dirección menos restringida~\cite[secs.~3.3 y 4.2]{neal2011hmc}.
+Con un solo $\varepsilon$ y $\mathbf{M} = \mathbf{I}$, una posterior cuyas variables tienen escalas muy distintas obliga a dar pasos pequeños y a recorrer lentamente las variables más dispersas.
+Usar una masa diagonal con $m_i = 1/s_i^2$, donde $s_i$ es la escala de la variable $q_i$, equivale a dividir cada variable entre su escala y aplicar HMC con masa identidad~\cite[sec.~4.2]{neal2011hmc}.
+La masa fija entonces la escala con la que se mueve cada variable, pero no cuánto avanza la trayectoria: eso lo fija su longitud, $L\varepsilon$.
+Una masa diagonal tampoco corrige las correlaciones entre variables; en una cresta angosta y larga, como la de $\theta$ y $\alpha_h$ (sección~\ref{subsec:modelo-parametros}), el paso lo limita el ancho de la cresta y el número de pasos necesarios para recorrerla lo fija su largo~\cite[secs.~3.3 y 4.1]{neal2011hmc}.
+Bajo ciertas hipótesis, el paso óptimo para una longitud de trayectoria dada produce una probabilidad de aceptación media cercana a \num{0.65}~\cite[sec.~4.4]{neal2011hmc}\cite[p.~1609]{hoffman2014nuts}.
+
+La implementación es la de NeuralUQ~\cite{zou2024neuraluq}, sobre TensorFlow Probability, con paso inicial $\varepsilon_0 = \num{e-4}$.
+El número de pasos $L$ se fija de antemano: \num{50}, el del ejemplo SIRD de NeuralUQ, y \num{150} en la configuración actual (sección~\ref{subsec:convergencia}).
+Durante el \emph{burn-in} el paso se adapta, y las muestras de esa etapa se descartan.
+Se usaron dos esquemas de adaptación:
+\begin{description}
+  \item[Simple.] Es el de NeuralUQ y el de las tres primeras configuraciones del cuadro~\ref{tab:convergencia}.
+  Hay un solo $\varepsilon$ para todas las variables y $\mathbf{M} = \mathbf{I}$.
+  Durante el primer \qty{80}{\percent} del \emph{burn-in}, después de cada iteración $\varepsilon$ se multiplica por \num{1.01} si la probabilidad de aceptación de la propuesta superó \num{0.75}, y se divide entre \num{1.01} si no; después queda fijo en su último valor.
+  \item[Por ventanas.] Adapta una matriz de masa diagonal y el paso durante todo el \emph{burn-in}, en ventanas.
+  Una primera ventana rápida, del \qty{15}{\percent} del \emph{burn-in}, adapta solo el paso.
+  Siguen cuatro ventanas lentas, del 5, 10, 20 y \qty{40}{\percent}, que además estiman la varianza posterior de cada variable con las muestras de la ventana y fijan $m_i$ en su inverso; cada ventana reinicia esa estimación.
+  Una última ventana rápida, del \qty{10}{\percent}, vuelve a adaptar solo el paso.
+  Es la estructura de la adaptación de Stan: dos ventanas rápidas alrededor de una serie de ventanas lentas cada vez más largas, en las que se estiman las varianzas de una masa diagonal con las muestras de cada ventana~\cite{stan2026reference}.
+  El paso se adapta con el promedio dual de Hoffman y Gelman~\cite[sec.~3.2]{hoffman2014nuts}, con la misma meta de aceptación de \num{0.75}: en cada iteración, $\log\varepsilon$ se calcula a partir de la suma acumulada de las diferencias entre la meta y la probabilidad de aceptación observada, y al terminar el \emph{burn-in} el paso queda fijo en un promedio ponderado de esos valores, que da más peso a las últimas iteraciones (constantes $\gamma = \num{0.05}$, $t_0 = 10$ y $\kappa = \num{0.75}$, las de~\cite[p.~1608]{hoffman2014nuts}).
+  No cambia $L$, así que con el mismo $L$ cada iteración cuesta lo mismo que en el esquema simple.
+  Es el esquema de la configuración actual.
+\end{description}
+La matriz de masa reduce el efecto de las escalas muy distintas en la eficiencia de HMC~\cite[p.~1619]{hoffman2014nuts}, que es uno de los problemas observados en la sección~\ref{subsec:convergencia}.
+Ninguno de los dos esquemas adapta $L$, y por tanto tampoco la longitud de la trayectoria.
+El muestreador NUTS de Hoffman y Gelman elige esa longitud en cada iteración~\cite{hoffman2014nuts}; en este trabajo, en cambio, $L$ se aumentó a mano.
+
+\guia[Opcional]{Decidir si va como figura u oración: en una normal con desviaciones \num{0.01} y \num{10}, \texttt{simple} estima \num{2.3} para la segunda y \texttt{windowed} \num{11.0} (\texttt{test\_windowed\_hmc\_explores\_both\_scales}).}
+
+\guia[Respaldo]{\begin{itemize}
+\item La meta de \num{0.75} es el valor por defecto de \texttt{SimpleStepSizeAdaptation} (verificado en TFP 0.25); \texttt{WindowedHMC} la conserva para que los dos esquemas sean comparables. La literatura sugiere \num{0.65} para HMC, y Stan usa \num{0.8}; para NUTS, Hoffman y Gelman (p.~1616) encuentran que el rendimiento depende poco de la meta entre \num{0.45} y \num{0.65}.
+\item El esquema por ventanas es una modificación de la copia de NeuralUQ (\texttt{WindowedHMC}, en la tabla de diferencias del README de \texttt{geo\_stego\_py}): el núcleo de \texttt{tfp.experimental.mcmc.windowed\_adaptive\_hmc}. Del manual de Stan (versión 2.40) solo se cita la estructura de tres etapas y la masa diagonal por ventana; no dice que las ventanas se dupliquen. Necesita al menos \num{100} pasos de \emph{burn-in}; con 25 o 40, la aceptación fue \num{0}.
+\end{itemize}}
+
+
+\section*{Efecto de cada configuración}
+Ninguna configuración converge en todas las cantidades.
+Más \emph{burn-in} no mejoró la convergencia: en la configuración (2), $\theta/(\alpha_h + \mu_H)$ tiene medias por cadena de \num{0.024}, \num{0.67} y \num{0.13}.
+Inferir las constantes como escalares sí la mejoró: $\alpha_c$ queda en el umbral ($\widehat{R} = \num{1.015}$), y el cociente $\theta/(\alpha_h + \mu_H)$ y $R_{0h}$ quedan cerca (sus $\widehat{R}$ clásicos son \num{1.03} y \num{1.05}), mientras que $\theta$ y $\alpha_h$ por separado siguen sin converger, como se espera de dos parámetros de los que solo se identifica el cociente (sección~\ref{subsec:modelo-parametros}).
+En la configuración (3) lo que falta mezclar son los pesos de las redes de $\beta_H$ y $\beta_M$ y, con ellos, $\Rcero$, cuyas medias por cadena son \num{1.626}, \num{1.545} y \num{1.595}.
+El contraste entre $\alpha_c$, con un ESS de \num{469}, y las tasas de transmisión, con 5 a 7, con el mismo paso para todas las variables, es el síntoma de escalas muy distintas que motivó la adaptación por ventanas.
+
+La adaptación por ventanas alcanzó la meta de aceptación, pero en la configuración (4) una de las tres cadenas quedó detenida cerca de su punto inicial, en un estado degenerado: $\beta_H \approx \num{0.0007}$, $\Rcero \approx \num{0.15}$ y un MSE de los datos de \num{1.0}, frente a \num{0.017} y \num{0.018} de las otras dos.
+Esa cadena es la que lleva todos los $\widehat{R}$ de la configuración (4) a valores cercanos a 2.
+Empezar en el punto de la PINN, en la configuración (5), evitó ese problema: ninguna cadena quedó detenida, las tres recorren la misma región y su MSE de los datos es de \numrange{0.017}{0.018}.
+Sin embargo, el $\widehat{R}$ de las tasas de transmisión y de $\Rcero$ siguió entre \num{1.3} y \num{1.7}, con ESS de 5 a 8: cada cadena avanza tan despacio que en \num{4000} muestras no alcanza a recorrer la región, y sus promedios difieren entre sí más de lo que cada una varía.
+
+Triplicar la longitud de la trayectoria, en la configuración (6), resolvió la mayor parte de ese problema.
+El $\widehat{R}$ de $\beta_H$, $\beta_M$, $\Rcero$ y del MSE de los datos baja a \numrange{1.03}{1.08}, por debajo del umbral clásico de \num{1.1} aunque no del de \num{1.01}, y su ESS sube a entre 29 y \num{128}, con el mismo número de muestras.
+Las medias de $\Rcero$ por cadena son \num{1.643}, \num{1.622} y \num{1.621}, y con las tres cadenas $\Rcero = \num{1.628 \pm 0.051}$.
+Con trayectorias más largas, el límite ya no era la escala de las variables sino cuánto avanza cada trayectoria.
+
+La ejecución de la configuración (6) con ocho cadenas, en la columna (6$^\ast$), confirma ese resultado.
+Como el ESS se suma entre cadenas, el de $\beta_M$, $\Rcero$, $R_{0h}$ y el cociente $\theta/(\alpha_h + \mu_H)$ sube a entre \num{138} y \num{165}, con $\widehat{R}$ de \numrange{1.04}{1.05}; el de $\beta_H$ queda en 76, con $\widehat{R} = \num{1.08}$.
+Con las ocho cadenas, $\Rcero = \num{1.625 \pm 0.062}$, con medias por cadena de \numrange{1.604}{1.640}.
+
+En cambio, el $\widehat{R}$ de $\theta$ y $\alpha_h$ es mayor en la configuración (6) que en la (5), y mayor con ocho cadenas que con tres.
+No es que las cadenas empeoren: con trayectorias más largas se desplazan a lo largo de la cresta en la que solo se identifica el cociente, y cada una recorre un tramo distinto.
+Con tres cadenas, $\alpha_h$ tomaba valores de \num{0.21} a \num{1.62}; con ocho, toma valores de \num{0.30} a \num{3.63}, con medias por cadena de \numrange{0.61}{1.70}, mientras el cociente se mantiene en \num{0.0207 \pm 0.0042}, con medias por cadena de \numrange{0.0201}{0.0222}.
+El extremo superior lo pone la priori: $\alpha_h = \num{3.6}$ corresponde a $\varphi \approx 2$, dos desviaciones estándar de la priori~\eqref{eq:priori-funciones}.
+En la configuración (5), las medias de $\alpha_h$ por cadena quedaban entre \num{1.06} y \num{1.21}, cerca del valor de la PINN, $\alpha_h \approx \num{1.22}$.
+El $\widehat{R}$ de tres cadenas subestimaba el problema: la cresta es mucho más larga de lo que tres cadenas alcanzaron a recorrer.
+
+La cresta no se debe a la resolución semanal de los conteos ni a que $\beta_H(t)$ compense los cambios de $\theta$ y $\alpha_h$: en el pico del brote, $\beta_H$ y $\beta_M$ son iguales en las muestras con $\alpha_h$ bajo y con $\alpha_h$ alto.
+La tolerancia con que se impone la ecuación de $Y_{-1}^{[h]}$ la alarga, pero no la crea.
+Con $\sigma_f = \num{5e-4}$ en $r_{Y_{-1}^{[h]}}$, la red de estados sigue a los datos de FHD y el residuo absorbe la diferencia con la solución de esa ecuación, lo que aumenta el logaritmo negativo de la posterior en solo 1 a 2 unidades a lo largo de toda la cresta.
+Si la ecuación se cumpliera exactamente, el tramo con $\alpha_h < \num{0.5}$ costaría unas 60 unidades más que el tramo con $\alpha_h > 1$.
+Con esa tolerancia, la ecuación fija el balance entre las reinfecciones que entran a $Y_{-1}^{[h]}$ y las recuperaciones que salen, es decir, el cociente, pero no la forma de la curva, que es lo que separaría a $\theta$ de $\alpha_h$ (sección~\ref{subsec:modelo-parametros}).
+Con la PINN determinista, reducir esa desviación a \num{1e-4}, \num{2e-5} o \num{1e-5} hace que la red cumpla la ecuación y da $\alpha_h = \num{2.43}$, \num{1.86} y \num{1.37}, sin valores en el tramo bajo y con el mismo cociente, \num{0.020}; a cambio, el ajuste a los casos de FHD empeora.
+Con HMC, la misma reducción a \num{2e-5}, en una ejecución de ocho cadenas con las demás opciones de la configuración (6), elimina el tramo bajo: $\alpha_h$ toma valores de \num{1.12} a \num{3.02}, y la desviación del cociente dentro de cada cadena baja de \num{0.0040} a \num{0.00092}.
+Pero la cresta no desaparece: las medias de $\alpha_h$ por cadena van de \num{1.45} a \num{2.33}, la correlación entre $\theta$ y $\alpha_h$ dentro de cada cadena es de \numrange{0.70}{0.98} y el $\widehat{R}$ de los dos sube a \num{2.4}.
+Una cresta más delgada es más difícil de recorrer con una matriz de masa diagonal, que solo ajusta la escala de cada variable por separado.
+Como además el MSE de los datos sube de \num{0.0168} a \num{0.0199}, la sección~\ref{sec:desempeno} usa la configuración (6), con $\sigma_f = \num{5e-4}$ en $r_{Y_{-1}^{[h]}}$.
+
+Además, $\alpha_c$, que convergía con la adaptación simple, no converge con la adaptación por ventanas: su $\widehat{R}$ es de \num{1.18} con tres cadenas y de \num{1.39} con ocho, con un ESS de 18.
+Sus medias por cadena van de \num{1.699} a \num{1.739}, pero no son grupos estables: cada cadena pasa de un nivel a otro, lentamente.
+Su tiempo de autocorrelación es de \numrange{250}{800} iteraciones con la adaptación por ventanas, frente a \numrange{13}{77} con la simple, aunque las trayectorias sean tres veces más largas.
+
